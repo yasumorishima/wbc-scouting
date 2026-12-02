@@ -209,7 +209,7 @@ GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごと�
 
 ### Keepalive（WBC 以外の 4 本）
 
-- **`streamlit_apps.txt`** — keepalive の対象 URL（ほかの repo の Streamlit アプリ 4 本：npb-prediction・baseball-mlops・mlb-bat-tracking・mlb-wp-engine）。WBC の 37 本は 2026-11 に Pages へ移したので外した
+- **`streamlit_apps.txt`** — keepalive の対象 URL（ほかの repo の Streamlit アプリ 3 本：npb-prediction・baseball-mlops・mlb-bat-tracking）。WBC の 37 本は 2026-11 に、mlb-wp-engine は 2026-12-02 に Pages へ移したので外した
 - **Streamlit Keepalive**（`keepalive.yml`、GitHub Actions、6時間ごと） — Playwright でブラウザアクセスし、スリープ中のアプリは wake-up ボタンをクリック。そのあと `<app>/~/+/_stcore/health` が 200 を返したアプリだけを OK と数える。落ちていたアプリは 120 秒後にもう一度見る。run 末尾で自分自身を re-enable するため、60日無活動による scheduled workflow の自動 disable も回避
 - **App smoke test**（`app-smoke.yml`、PR と push で自動） — 全アプリを Streamlit の AppTest で 1 回ずつ実行し、例外が出たら落ちる。アプリどうしでモジュール名とキャッシュを共有するので 1 アプリ 1 プロセスで回す（`scripts/apptest_all.py`）
 
