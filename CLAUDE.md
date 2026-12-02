@@ -9,7 +9,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 3. Cloud can push only its session branch: open a PR to `master` and merge it yourself (own repo) so the next session sees the update. Report the merged commit. No `gh` CLI in cloud — use the GitHub MCP tools. `workflow_dispatch` returns 403 from cloud, so the fetch/generate workflows (dispatch-only) cannot be started from cloud; `app-smoke.yml` runs by itself on every PR and push to `master`.
 4. Write replies to the owner in Japanese (です/ます). Do not claim anything you did not run in this session, and say where every number was measured (cloud / GitHub Actions run id). The Raspberry Pi and the owner's PC are not reachable from cloud.
 5. **The 37 WBC apps are pre-rendered static pages on GitHub Pages** (every state a visitor can choose is built in advance from the unchanged Streamlit app, so a page opens at once; no server, nothing sleeps): https://yasumorishima.github.io/wbc-scouting/ . A merge that touches an app, a module, `data/**` or the Pages scripts redeploys them by itself (`pages.yml`, also after the data workflows finish), and its `check` job opens every page and every state and fails on any difference — read its result (`pages-check` branch: `summary.md`, `result.json`, screenshots) before saying a change works. There is nothing to reboot for the pages.
-6. **Streamlit Community Cloud now matters only for the 4 non-WBC apps** in `streamlit_apps.txt` (other repos). Cloud can reach `*.streamlit.app` (measured 2026-11-01, see "Cloud reachability") but cannot press Reboot (share.streamlit.io in a browser). The 37 WBC deployments on Streamlit Cloud are kept (owner, 2026-11-01: do not delete them) but are no longer kept awake or watched; do not report them asleep and do not add them back to keepalive.
+6. **Streamlit Community Cloud now matters only for the 3 non-WBC apps** in `streamlit_apps.txt` (other repos). Cloud can reach `*.streamlit.app` (measured 2026-11-01, see "Cloud reachability") but cannot press Reboot (share.streamlit.io in a browser). The 37 WBC deployments on Streamlit Cloud are kept (owner, 2026-11-01: do not delete them) but are no longer kept awake or watched; do not report them asleep and do not add them back to keepalive.
 
 ## Progress log
 - 2026-03 (WBC 2026): batter/pitcher dashboards per country deployed; quarterfinal app `app_qf_jpn_ven.py`.
@@ -27,6 +27,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
   Its one failure was the new heading gate on player pages that show only a notice ("このフィルターではデータがありません。"); the gate was fixed. The same review found closed tab panels displayed (CSS) and bold headings run into the list above in the summaries (missing blank lines; same on Streamlit); both were fixed.
   The slowest jobs were qf-jpn-ven, 8 shards of 91 states at about 2,550 s each, and dr-pitchers, 584 states in 1,489 s. Production run 41407789248 (PR #7 merge `f1f5200`): verify 37/37 OK before publishing and check 37/37 OK on the published site (7,252 states on 1,308 pages, 4,798 control options, 21,068/21,068 figures, 665 MB); about 85 min end to end.
 - 2026-11-02 (local, Raspberry Pi 5 + GitHub Actions): PR #9 (docs for the pre-rendered site), PR #10 (pillow 13, streamlit 1.66.1; open Dependabot alerts 0 on 2026-11-03), PR #11 (alert icons left of the text). The post-publish check then failed twice on GitHub Pages refusals (429/503) although every file was there, so `scripts/pages_check.py` now asks again: a page is opened again on 429/5xx or a failed load (PR #12), and refused figure files are asked again in rounds, the pause doubling up to 4 min, until none is refused or the 30-min limit is reached (PR #13). A 404 is final and a file still refused at the limit still fails. `scripts/pages_check_test.py` tests this in the verify job. Run 41494150308 (PR #13 merge `0b46928`): verify, deploy and check all success. The check gave 37/37 dashboards OK, 7,252 states on 1,308 pages, 4,798 control options, 21,068/21,068 figure files (2,321 refused in the sweep, 8 after round 1, none after round 2), first screen median 0.41 s and max 0.81 s.
+- 2026-12-02 (cloud, from the mlb-win-probability session; owner: 「全部 Pages、Streamlit 廃止」): `mlb-wp-engine` removed from `streamlit_apps.txt` — that app moved to GitHub Pages (https://yasumorishima.github.io/mlb-win-probability/) and its Streamlit deployment is retired. Keepalive now covers 3 apps.
 
 ## Cloud reachability (measured 2026-11-01, cloud session)
 | Check (curl --max-time 60 unless noted) | Result | Proof |
@@ -58,7 +59,7 @@ WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / 
 - `app.py` / `app_pitchers.py` — older Venezuela batter/pitcher apps (docstrings say Venezuela; they import `players.py`). Not pages (`build_pages.py` uses `app_venezuela*.py`).
 
 ## Non-negotiable discipline
-1. **`streamlit_apps.txt` is the single source of truth for keepalive** (now the 4 non-WBC apps). One URL per line. Never remove a line to make keepalive green. A URL that answers 404/503 is a deployment question for the owner.
+1. **`streamlit_apps.txt` is the single source of truth for keepalive** (now the 3 non-WBC apps). One URL per line. Never remove a line to make keepalive green. A URL that answers 404/503 is a deployment question for the owner.
 2. **Health 200 ≠ the app works.** The health endpoint (`<app>/~/+/_stcore/health`: 200 up, 503 "application is down", 404 not deployed, 400 asleep — measured from cloud 2026-11-01 on wbc-japan-batters) says only that the server is up; an app that crashes while running its script still answers 200. In-script crashes are caught only by the AppTest smoke test.
 3. **AppTest one app per process.** Apps share module names and caches; running them all in one process gives false failures (e.g. a spurious `KeyError`). Use `scripts/apptest_all.py`, which already does this.
 4. Every app must survive a missing or empty CSV (show a notice and `st.stop()`), and every `.style.format` needs `na_rep` — these were the two live crashes on 2026-10-08.
@@ -76,7 +77,7 @@ WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / 
      - Back or a fresh visit shows the wrong choices.
 
 ## Next tasks (in order)
-- **No open task as of 2026-11-02.** The tournament is over; the repo is in maintenance. The pages need no keepalive; keepalive runs every 6 h for the 4 non-WBC apps.
+- **No open task as of 2026-11-02.** The tournament is over; the repo is in maintenance. The pages need no keepalive; keepalive runs every 6 h for the 3 non-WBC apps.
 - Known gaps (owner decides; not scheduled): the render check runs only after a deploy, not on a schedule. The pages load the Source Sans 3 font from Google Fonts (text shows at once in a fallback font if it is slow or down).
 
 ## How to run (cloud)
@@ -91,7 +92,7 @@ python scripts/apptest_all.py      # expects "39 OK, 0 NG" (GitHub Actions run 3
 - Whole-site dry run of a branch: dispatch `pages.yml` on that branch. A run on a branch never publishes, and neither does `publish=false` or a non-empty `only`. A full run takes about 80 min, most of it the 8 quarterfinal shards. Cloud cannot dispatch, so the owner or a local session starts it. A merge to `master` builds, checks and publishes by itself; nothing is published unless the `verify` job's browser check passes.
 
 ## Apps
-Keepalive (`streamlit_apps.txt`, 4 URLs): `npb-prediction`, `baseball-mlops`, `yasumorishima-mlb-bat-tracking`, `mlb-wp-engine`.
+Keepalive (`streamlit_apps.txt`, 3 URLs): `npb-prediction`, `baseball-mlops`, `yasumorishima-mlb-bat-tracking`. (`mlb-wp-engine` moved to GitHub Pages in its own repo on 2026-12-02 and was removed; its Streamlit deployment is retired.)
 WBC pages (37, `https://yasumorishima.github.io/wbc-scouting/<slug>.html`; the same `<slug>` as the old `https://wbc-<slug>.streamlit.app/`):
 - Pool A: pr-batters, pr-pitchers, cuba-batters, cuba-pitchers, can-batters, can-pitchers, pan-batters, pan-pitchers, col-batters, col-pitchers
 - Pool B: usa-batters, usa-pitchers, mex-batters, mex-pitchers, ita-batters, ita-pitchers, gb-batters, gb-pitchers, bra-batters, bra-pitchers
