@@ -872,7 +872,7 @@ def main():
                     st.caption(f"{season}" + (" season" if lang == "EN" else "\u5e74\u30b7\u30fc\u30ba\u30f3"))
                     cols = st.columns(len(top3))
                     avg_label = "AVG\uff08\u6253\u7387\uff09" if lang == "JA" else "AVG"
-                    hr_label = "HR\uff08\u672c\u5851\u6253\uff09" if lang == "JA" else "HR"
+                    hr_label = "HR\uff08\u672c\u5841\u6253\uff09" if lang == "JA" else "HR"
                     xwoba_label = "xwOBA\uff08\u671f\u5f85\u6253\u6483\u5024\uff09" if lang == "JA" else "xwOBA"
                     _MLB_AVG_T3 = {"AVG": .243, "OBP": .312, "SLG": .397, "K%": 22.4, "BB%": 8.3}
                     for i, ps in enumerate(top3):
@@ -1010,7 +1010,7 @@ def main():
                         "OBP": "OBP\uff08\u51fa\u5841\u7387\uff09",
                         "SLG": "SLG\uff08\u9577\u6253\u7387\uff09",
                         "OPS": "OPS\uff08\u51fa\u5841+\u9577\u6253\uff09",
-                        "HR": "HR\uff08\u672c\u5851\u6253\uff09",
+                        "HR": "HR\uff08\u672c\u5841\u6253\uff09",
                         "K%": "K%\uff08\u4e09\u632f\u7387\uff09",
                         "BB%": "BB%\uff08\u56db\u7403\u7387\uff09",
                         "xwOBA": "xwOBA\uff08\u671f\u5f85\u6253\u6483\u5024\uff09",
