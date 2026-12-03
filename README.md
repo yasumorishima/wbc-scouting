@@ -1,5 +1,29 @@
 # WBC 2026 Scouting Dashboard
 
+## ひと目でわかる
+
+**何ができる？** 2026 年 WBC（ワールド・ベースボール・クラシック）に出た国ごとに、打者・投手の「得意なコース」「打球の飛ぶ方向」「球種ごとの成績」などを、MLB 公式の計測データ（Statcast: 全球の球速・コース・打球の行き先を記録したもの）から図で見られるサイトです。大会前に「相手の選手をどう攻めるか」を考えるために作りました。
+
+**見る方法:** ブラウザで **[https://yasumorishima.github.io/wbc-scouting/](https://yasumorishima.github.io/wbc-scouting/)** を開き、国の「打者データ／投手データ」を押して、左上の » から選手を選ぶだけです（登録・インストール不要。日本語／英語を切り替えられます）。
+
+<p align="center"><img src="docs/images/site_tour.gif" alt="目次から日本の打者、大谷翔平のページ、コース別打率、打球方向図へ進む様子" width="640"></p>
+
+- 37 のページ（20 か国 × 打者・投手、準々決勝の日本 vs ベネズエラ）があり、選手・シーズン・球場などの組み合わせを全部あらかじめ作ってあるので、すぐ表示されます。
+- 載っているのは MLB で試合に出たことがある選手だけです（MLB に出ていない選手は計測データがないため）。
+
+<p align="center"><img src="docs/images/site_index.png" alt="目次ページ（プールごとに国が並び、打者データ・投手データのボタンがある）" width="640"></p>
+
+```mermaid
+flowchart LR
+  A[Baseball Savant<br>MLB の全球データ] --> B[WBC 登録選手の分だけ<br>取り出して保存]
+  B --> C[国ごとの<br>Streamlit アプリ]
+  C --> D[全部の画面を前もって作り<br>GitHub Pages で公開]
+```
+
+画像は公開中のサイトを撮ったもので、`docs/readme_shots.js`（Playwright でスクリーンショット）と `docs/readme_gif.py`（GIF にまとめる）で作り直せます。
+
+---
+
 WBC 2026（World Baseball Classic）参加チームの Statcast データを可視化するスカウティングダッシュボード。
 
 GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごとにあらかじめ実行して作った静的ページ＝開いた瞬間に表示され、サーバーが無く眠らない）。大会中（2026-03）は Streamlit Community Cloud で公開していた（そちらのアプリも残してあるが、2026-11 に keepalive の対象から外したので眠っていることがある）。Baseball Savant の Statcast データ（`mlbam_id` で紐付け）がある選手のみ表示。MLB 出場経験のない選手は Statcast データが存在しないため対象外。20か国 306選手中、97選手の MLBAM ID を 2026-03-08 に一括追加。
