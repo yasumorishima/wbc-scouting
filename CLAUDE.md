@@ -9,7 +9,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 3. Cloud can push only its session branch: open a PR to `master` and merge it yourself (own repo) so the next session sees the update. Report the merged commit. No `gh` CLI in cloud — use the GitHub MCP tools. `workflow_dispatch` returns 403 from cloud, so the fetch/generate workflows (dispatch-only) cannot be started from cloud; `app-smoke.yml` runs by itself on every PR and push to `master`.
 4. Write replies to the owner in Japanese (です/ます). Do not claim anything you did not run in this session, and say where every number was measured (cloud / GitHub Actions run id). The Raspberry Pi and the owner's PC are not reachable from cloud.
 5. **The 37 WBC apps are pre-rendered static pages on GitHub Pages** (every state a visitor can choose is built in advance from the unchanged Streamlit app, so a page opens at once; no server, nothing sleeps): https://yasumorishima.github.io/wbc-scouting/ . A merge that touches an app, a module, `data/**` or the Pages scripts redeploys them by itself (`pages.yml`, also after the data workflows finish), and its `check` job opens every page and every state and fails on any difference — read its result (`pages-check` branch: `summary.md`, `result.json`, screenshots) before saying a change works. There is nothing to reboot for the pages.
-6. **Streamlit Community Cloud now matters only for the 3 non-WBC apps** in `streamlit_apps.txt` (other repos). Cloud can reach `*.streamlit.app` (measured 2026-11-01, see "Cloud reachability") but cannot press Reboot (share.streamlit.io in a browser). The 37 WBC deployments on Streamlit Cloud were deleted by the owner on 2026-12-04 (owner: 「削除するか、もう移行したなら」). Never add them back to keepalive.
+6. **No Streamlit Community Cloud apps remain (2026-12-04).** All of the owner's public Streamlit apps moved to GitHub Pages (owner: 「全部 Pages、Streamlit 廃止」): the 37 WBC apps here, mlb-win-probability, npb-prediction, baseball-mlops, mlb-bat-tracking-dashboard. The keepalive workflow, `scripts/keepalive.py` and `streamlit_apps.txt` were removed. Do not add a Streamlit deployment or a keepalive back.
 
 ## Progress log
 - 2026-03 (WBC 2026): batter/pitcher dashboards per country deployed; quarterfinal app `app_qf_jpn_ven.py`.
@@ -32,6 +32,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 - 2026-12-03 (cloud, owner: 「全部気づいたら直すべき」): the HR label 「本塑打」 came from the escape `\u5851` (塑) in 20 batter apps (40 places, incl. the `app_dr.py` template); changed to `\u5841` (塁). AppTest on app_japan.py shows 「HR（本塁打）」, no exception. The other 66 escaped Japanese strings in `app*.py` were decoded and read: no other wrong character. The merge rebuilds the pages (`app_*.py` is in `pages.yml`'s paths). Merge `5ca9af7`: Pages run 47229851018 success (48 jobs, incl. verify / deploy / check); the published japan-batters page shows 本塁打 and no 本塑打 (curl from cloud, 2026-12-04).
 - 2026-12-04 (cloud, owner: 「まだ、ストリームリットアプリあったの？なくす方針だよね？」 → 「削除するか、もう移行したなら」): the 37 WBC Streamlit deployments are to be deleted by the owner (their content is on Pages since 2026-11-02); the 3 remaining non-WBC Streamlit apps (npb-prediction, baseball-mlops, bat-tracking) are being moved to GitHub Pages in their own repos, after which `streamlit_apps.txt` and keepalive go.
 - 2026-12-04 (owner's local session, PC): the 37 WBC Streamlit apps deleted at share.streamlit.io (all rows of wbc-scouting · master; Pages answered 200 before). baseball-mlops (its PR #14) and npb-prediction (its PR #19) are on Pages → removed from `streamlit_apps.txt`. Brazil is absent from the Pages index on purpose (`build_pages.py`: listed only with data).
+- 2026-12-04 (cloud): mlb-bat-tracking-dashboard is on Pages too (its PR #6, https://yasumorishima.github.io/mlb-bat-tracking-dashboard/), so no Streamlit app is left to keep awake: `keepalive.yml`, `scripts/keepalive.py` and `streamlit_apps.txt` removed. The owner deletes the remaining Streamlit Cloud deployments (npb-prediction, baseball-mlops master/develop, bat-tracking) at share.streamlit.io.
 
 ## Cloud reachability (measured 2026-11-01, cloud session)
 | Check (curl --max-time 60 unless noted) | Result | Proof |
@@ -47,7 +48,7 @@ This project is worked on in Claude Code cloud. The owner starts a session with 
 A curl 200 on the main page proves nothing (it is the platform shell); use health + Playwright.
 
 ## What this is
-WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / pitchers), built on MLB Statcast data for each roster's players (players without MLB Statcast data are not shown), plus one quarterfinal matchup app. Served as static pages on GitHub Pages since 2026-11-01 (stlite at first, pre-rendered since 2026-11-02; the tournament-time Streamlit Cloud deployments still exist but sleep). The repo also hosts the **keepalive for the owner's other Streamlit apps** (4 apps in other repos, see "Apps").
+WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / pitchers), built on MLB Statcast data for each roster's players (players without MLB Statcast data are not shown), plus one quarterfinal matchup app. Served as static pages on GitHub Pages since 2026-11-01 (stlite at first, pre-rendered since 2026-11-02; the tournament-time Streamlit Cloud deployments were deleted on 2026-12-04). Until 2026-12-04 the repo also hosted a keepalive for the owner's other Streamlit apps; it was removed when the last of them moved to Pages.
 - The Pages site (see protocol 5):
   - `scripts/st_record.py`: a recording stand-in for `streamlit`.
   - `scripts/prerender.py`: runs each app once per state and writes HTML and AVIF figures. Sidebar states are pages; main-area states are `<template>` segments swapped by `scripts/prerender_page.js`.
@@ -64,7 +65,7 @@ WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / 
 
 ## Non-negotiable discipline
 0. **Fix what you notice (owner, 2026-12-03: 「全部気づいたら直すべき」).** A defect found while doing something else is fixed in the same session (by PR, with a check), not only written down.
-1. **`streamlit_apps.txt` is the single source of truth for keepalive** (now the 3 non-WBC apps). One URL per line. Never remove a line to make keepalive green. A URL that answers 404/503 is a deployment question for the owner.
+1. (Retired 2026-12-04: the keepalive and `streamlit_apps.txt` are gone; see protocol 6.)
 2. **Health 200 ≠ the app works.** The health endpoint (`<app>/~/+/_stcore/health`: 200 up, 503 "application is down", 404 not deployed, 400 asleep — measured from cloud 2026-11-01 on wbc-japan-batters) says only that the server is up; an app that crashes while running its script still answers 200. In-script crashes are caught only by the AppTest smoke test.
 3. **AppTest one app per process.** Apps share module names and caches; running them all in one process gives false failures (e.g. a spurious `KeyError`). Use `scripts/apptest_all.py`, which already does this.
 4. Every app must survive a missing or empty CSV (show a notice and `st.stop()`), and every `.style.format` needs `na_rep` — these were the two live crashes on 2026-10-08.
@@ -82,7 +83,7 @@ WBC 2026 scouting dashboards: one Streamlit app per country and role (batters / 
      - Back or a fresh visit shows the wrong choices.
 
 ## Next tasks (in order)
-- **No open task as of 2026-11-02.** The tournament is over; the repo is in maintenance. The pages need no keepalive; keepalive runs every 6 h for the 3 non-WBC apps.
+- **No open task as of 2026-11-02.** The tournament is over; the repo is in maintenance. The pages need no keepalive.
 - Known gaps (owner decides; not scheduled): the render check runs only after a deploy, not on a schedule. The pages load the Source Sans 3 font from Google Fonts (text shows at once in a fallback font if it is slow or down).
 
 ## How to run (cloud)
@@ -97,7 +98,7 @@ python scripts/apptest_all.py      # expects "39 OK, 0 NG" (GitHub Actions run 3
 - Whole-site dry run of a branch: dispatch `pages.yml` on that branch. A run on a branch never publishes, and neither does `publish=false` or a non-empty `only`. A full run takes about 80 min, most of it the 8 quarterfinal shards. Cloud cannot dispatch, so the owner or a local session starts it. A merge to `master` builds, checks and publishes by itself; nothing is published unless the `verify` job's browser check passes.
 
 ## Apps
-Keepalive (`streamlit_apps.txt`, 1 URL): `yasumorishima-mlb-bat-tracking` (being moved to Pages; `baseball-mlops` and `npb-prediction` moved 2026-12-04 and were removed). (`mlb-wp-engine` moved to GitHub Pages in its own repo on 2026-12-02 and was removed; its Streamlit deployment is retired.)
+Keepalive: none (removed 2026-12-04; every former Streamlit app is on GitHub Pages).
 WBC pages (37, `https://yasumorishima.github.io/wbc-scouting/<slug>.html`; the same `<slug>` as the old `https://wbc-<slug>.streamlit.app/`):
 - Pool A: pr-batters, pr-pitchers, cuba-batters, cuba-pitchers, can-batters, can-pitchers, pan-batters, pan-pitchers, col-batters, col-pitchers
 - Pool B: usa-batters, usa-pitchers, mex-batters, mex-pitchers, ita-batters, ita-pitchers, gb-batters, gb-pitchers, bra-batters, bra-pitchers
