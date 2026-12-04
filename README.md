@@ -26,7 +26,7 @@ flowchart LR
 
 WBC 2026（World Baseball Classic）参加チームの Statcast データを可視化するスカウティングダッシュボード。
 
-GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごとにあらかじめ実行して作った静的ページ＝開いた瞬間に表示され、サーバーが無く眠らない）。大会中（2026-03）は Streamlit Community Cloud で公開していた（そちらのアプリも残してあるが、2026-11 に keepalive の対象から外したので眠っていることがある）。Baseball Savant の Statcast データ（`mlbam_id` で紐付け）がある選手のみ表示。MLB 出場経験のない選手は Statcast データが存在しないため対象外。20か国 306選手中、97選手の MLBAM ID を 2026-03-08 に一括追加。
+GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごとにあらかじめ実行して作った静的ページ＝開いた瞬間に表示され、サーバーが無く眠らない）。大会中（2026-03）は Streamlit Community Cloud で公開していた（そちらのデプロイは 2026-12-04 に削除した）。Baseball Savant の Statcast データ（`mlbam_id` で紐付け）がある選手のみ表示。MLB 出場経験のない選手は Statcast データが存在しないため対象外。20か国 306選手中、97選手の MLBAM ID を 2026-03-08 に一括追加。
 
 ## 🌐 ランディングページ
 
@@ -233,8 +233,7 @@ GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごと�
 
 ### Keepalive（WBC 以外の 4 本）
 
-- **`streamlit_apps.txt`** — keepalive の対象 URL（ほかの repo の Streamlit アプリ 3 本：npb-prediction・baseball-mlops・mlb-bat-tracking）。WBC の 37 本は 2026-11 に、mlb-wp-engine は 2026-12-02 に Pages へ移したので外した
-- **Streamlit Keepalive**（`keepalive.yml`、GitHub Actions、6時間ごと） — Playwright でブラウザアクセスし、スリープ中のアプリは wake-up ボタンをクリック。そのあと `<app>/~/+/_stcore/health` が 200 を返したアプリだけを OK と数える。落ちていたアプリは 120 秒後にもう一度見る。run 末尾で自分自身を re-enable するため、60日無活動による scheduled workflow の自動 disable も回避
+- **keepalive（廃止）** — ほかの repo の Streamlit アプリを 6 時間ごとに起こしていた仕組み（`keepalive.yml` / `streamlit_apps.txt`）。2026-12-04 に全アプリが GitHub Pages へ移ったので削除した
 - **App smoke test**（`app-smoke.yml`、PR と push で自動） — 全アプリを Streamlit の AppTest で 1 回ずつ実行し、例外が出たら落ちる。アプリどうしでモジュール名とキャッシュを共有するので 1 アプリ 1 プロセスで回す（`scripts/apptest_all.py`）
 
 ### 新しいアプリを追加したら

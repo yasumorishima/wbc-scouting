@@ -1,8 +1,7 @@
 name: App smoke test
 
 # Run every app once with Streamlit's AppTest (one process per app) and fail
-# on any uncaught exception. The keepalive's health check only says the
-# server is up; it cannot see an app that crashes while running its script.
+# on any uncaught exception (the apps are the source of the pre-rendered Pages site).
 
 on:
   pull_request:
