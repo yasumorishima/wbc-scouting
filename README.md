@@ -224,14 +224,14 @@ GitHub Pages で公開（同じ Streamlit アプリを、選べる状態ごと�
 
 ---
 
-## 🔄 公開の仕組み（GitHub Pages）と Keepalive
+## 🔄 公開の仕組み（GitHub Pages）
 
 ### GitHub Pages（WBC の 37 本）
 
 - **`scripts/prerender.py`** — 変更なしの `app_*.py` を、Streamlit の代わりに記録用の部品（`scripts/st_record.py`）で、選べる状態ごとに 1 回ずつ実行し、HTML と図（AVIF）を作る。名前は Streamlit のサブドメインと同じ（`wbc-japan-batters.streamlit.app` → `japan-batters.html`）。サイドバー（言語・選手・シーズン）は状態ごとに別ページ、本文の選択（球場・密度・球種など）は作り置きの部分をページの中で差し替える（`scripts/prerender_page.js`）。どの選択肢を選んでも作った状態にたどり着くことを、組み立てのときに確かめる
 - **`Pages (pre-rendered)`**（`pages.yml`、アプリ・データ・スクリプトの push とデータ更新の workflow の完了で自動） — ダッシュボードごとに 1 ジョブで作り（準々決勝は 8 分割）、いくつかの状態を本物の Streamlit（AppTest）でも実行して同じ文字・表・図の数になるかを確かめてから置く。容量が 950MB を超えたら止まる。置いたあと `scripts/pages_check.py` が全ページ・全状態を Chromium で開き、図と文字が作ったときと同じか、どの選択肢も働くか、隠れたタブが出ていないか、「戻る」と開き直しで選択が正しいかを確かめる。結果と画面写真は `pages-check` ブランチ（毎回置き換え）
 
-### Keepalive（WBC 以外の 4 本）
+### その他の仕組み
 
 - **keepalive（廃止）** — ほかの repo の Streamlit アプリを 6 時間ごとに起こしていた仕組み（`keepalive.yml` / `streamlit_apps.txt`）。2026-12-04 に全アプリが GitHub Pages へ移ったので削除した
 - **App smoke test**（`app-smoke.yml`、PR と push で自動） — 全アプリを Streamlit の AppTest で 1 回ずつ実行し、例外が出たら落ちる。アプリどうしでモジュール名とキャッシュを共有するので 1 アプリ 1 プロセスで回す（`scripts/apptest_all.py`）
