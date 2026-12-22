@@ -46,7 +46,7 @@ pip install -r requirements.txt
 python scripts/apptest_all.py      # expects "39 OK, 0 NG" (4 processes)
 ```
 - Single app locally: `streamlit run app_japan.py` (use AppTest; cloud has Playwright Chromium, which can also open the live apps).
-- Site: `pip install -r site_build/requirements.txt pytest && python -m pytest -q tests`, build into a folder outside the repo, `cp site/* <dir>/`, serve it, then `node tests/site_browser_check.js http://localhost:<port>/`.
+- Site: `pip install -r site_build/requirements.txt pytest && python -m pytest -q tests`, build into the session temp folder (below), `cp site/* <dir>/`, serve it, then `node tests/site_browser_check.js http://localhost:<port>/`.
 - The fetch and player-file workflows are dispatch-only, so cloud cannot start them; the scripts run in cloud (`python fetch_data_generic.py --country japan [--pitchers] [--year 2025]`) and commits go through a PR.
 
 ## Data access
@@ -54,3 +54,9 @@ Baseball Savant (`baseballsavant.mlb.com`), `statsapi.mlb.com`, PyPI for package
 
 ## Credits (keep in README)
 Baseball Savant Statcast data; MLB Stats API (MLB Advanced Media, L.P.); WBC 2026 rosters (`data/wbc2026_rosters.csv`); MLB stadium coordinates (`data/mlbstadiums_wbc.csv`).
+
+## 一時ファイルの置き方（2026-12-20）
+
+- 一時ファイル（確認用スクリプト・画面写真・ログ・PR の本文の下書き）はリポジトリに置かず、セッションの一時フォルダ（クラウドは scratchpad、ローカルは決めた作業用フォルダ）に置く。
+- 一時フォルダの直下にはファイルを置かない。`tasks/<作業名>/` を作り、その中だけに置く。何度も使う道具は `bin/`、終わった作業は `archive/` に移す。
+- 一時フォルダの `README.md` にこの決まりを書いておき、作業の前に読む。
