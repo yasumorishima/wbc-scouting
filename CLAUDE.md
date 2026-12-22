@@ -38,8 +38,7 @@ WBC 2026 results and player data as a static site; the tournament-time Streamlit
 7. The tournament is a few games per player: the site never reads ability from it.
 
 ## Next tasks (in order)
-- **Kaggle dataset `yasunorim/wbc-2026-scouting` still holds the mixed data** (its `batter_summary.csv`, read 2026-12-22: Ohtani 119 home runs for 2024 and 2025, official 109). A corrected version needs the owner's go-ahead.
-- Otherwise maintenance only: the tournament is over.
+- None open: the tournament is over, maintenance only. (Kaggle `yasunorim/wbc-2026-scouting` was republished from this data on 2026-12-22, `kaggle-datasets` PR #65; it reads `data/` here and `data/mlb_official.json`.)
 
 ## How to run (cloud)
 ```bash
