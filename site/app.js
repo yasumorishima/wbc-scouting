@@ -62,7 +62,7 @@ const pools = row => `<div class="two">${Object.keys(D.venues).map(id => `<div c
 // ---------- teams ----------
 function pageTeams(h) {
   const x = X();
-  h.innerHTML = `<h1>${esc(x.t_h)}</h1><p class="lead">${esc(x.team_t)}</p>${wall()}<section><h2>${esc(x.pools_h)}</h2>${pools(r => `<span>${link(`#team/${r.t}`, tn(r.t)).replace(">", `>${flag(r.t)}`)}${r.up ? ` <small class="up">${esc(x.up)}</small>` : ""}</span><strong>${esc(x.wl(...r.rec))}</strong>`)}</section><section><h2>${esc(x.tg_all(D.games.length))}</h2><div class="card">${[...D.games].reverse().map(g => gameRow(g)).join("")}</div></section>`;
+  h.innerHTML = `<h1>${esc(x.t_h)}</h1><p class="lead">${esc(x.team_t)}</p>${wall()}<section><h2>${esc(x.pools_h)}</h2>${pools(r => `<span><a href="#team/${r.t}">${flag(r.t)}${esc(tn(r.t))}</a>${r.up ? ` <small class="up">${esc(x.up)}</small>` : ""}</span><strong>${esc(x.wl(...r.rec))}</strong>`)}</section><section><h2>${esc(x.tg_all(D.games.length))}</h2><div class="card">${[...D.games].reverse().map(g => gameRow(g)).join("")}</div></section>`;
 }
 const nm = p => `${link(pHref(p), pn(p))}${stars(p)}`;
 const batRow = (p, l) => [nm(p), l.PA, r3(L.avg(l)), r3(L.ops(l)), l.HR, l.RBI, l.H, l.AB, l.BB, l.K];

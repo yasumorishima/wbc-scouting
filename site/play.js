@@ -13,7 +13,7 @@ var Play = (() => {
     return { T: t1 - t0, pos };
   }
   pitch.MPH = MPH;
-  const SWING = "SWTFLXDEMO", swung = p => SWING.includes(p[P.call].replace("*", ""));
+  const SWING = "SWTFLXDEMO", swung = p => SWING.includes(p[P.call].replace(/\*/g, ""));
 
   /* Outfield fence: left line, left center, center, right center, right line; behind the lines the stands follow the foul lines. */
   function fence(f, a) {

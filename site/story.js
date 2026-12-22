@@ -21,7 +21,7 @@ var Story = (() => {
     fielders_choice_out: ["野手選択＝守る側が打者ではなく別の走者をアウトにしたプレー。", "Fielder's choice: the defense put out another runner."], catcher_interf: ["打撃妨害＝キャッチャーが打者のじゃまをしたため、打者が一塁に進むこと。", "Catcher interference: the catcher got in the way, so the batter goes to first."],
   };
   const CALL = { B: ["ボール", "Ball"], P: ["ボール", "Ball"], V: ["ボール", "Ball"], C: ["ストライク（見逃し）", "Strike, not swung at"], S: ["ストライク（空振り）", "Swing and a miss"], W: ["ストライク（空振り）", "Swing and a miss"], M: ["ストライク（バント空振り）", "Missed bunt"], F: ["ファウル", "Foul"], T: ["ファウルチップ（ストライク）", "Foul tip, strike"], L: ["ファウル（バント）", "Foul bunt"], O: ["ファウルチップ（ストライク）", "Foul tip, strike"], H: ["体に当たった", "Hit the batter"], X: ["打った", "Hit"], D: ["打った", "Hit"], E: ["打った", "Hit"] };
-  const call = (c, ja) => (CALL[c.replace("*", "")] || CALL.B)[ja ? 0 : 1];
+  const call = (c, ja) => (CALL[c.replace(/\*/g, "")] || CALL.B)[ja ? 0 : 1];
   const kmh = v => Math.round(v * 1.609344), m = f => Math.round(f * 0.3048);
   /* Where a home run left: by the direction of the ball. */
   const side = (h, ja) => { const a = Math.atan2(h[3] - 125.42, 198.27 - h[4]) * 180 / Math.PI, i = a < -27 ? 0 : a < -9 ? 1 : a <= 9 ? 2 : a <= 27 ? 3 : 4; return [["レフト", "left field"], ["左中間", "left-center"], ["センター", "center field"], ["右中間", "right-center"], ["ライト", "right field"]][i][ja ? 0 : 1]; };
