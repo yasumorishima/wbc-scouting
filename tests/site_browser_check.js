@@ -9,7 +9,9 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log("BAD", m); } };
 (async () => {
   const b = await chromium.launch(), D = await (await fetch(U + "data/site.json")).json();
   const open = async (w, lang) => { const c = await b.newContext({ viewport: { width: w, height: 850 }, locale: "en-US" }); if (lang) await c.addInitScript(() => localStorage.setItem("wbc_site_lang", "en")); const p = await c.newPage(); p.errs = []; p.on("console", m => m.type() === "error" && p.errs.push(m.text())); p.on("pageerror", e => p.errs.push(e.message)); return p; };
-  const go = async (p, h) => { await p.goto(U + "#" + h); await p.waitForFunction(x => location.hash.split("?")[0] === "#" + x.split("?")[0] && document.querySelector("#app h1"), h); if (/^(home|game)/.test(h)) await p.waitForSelector("#stage canvas"); await p.waitForTimeout(120); };
+  // a canvas that does not come: say what the page shows instead
+  let slowest = 0; const drawn = async (p, h) => { const t = Date.now(); try { await p.waitForSelector("#stage canvas"); } catch (e) { throw new Error(`${h}: no 3D picture after ${Date.now() - t} ms; ${await p.evaluate(() => (document.querySelector("#stage") || document.querySelector("#app")).outerHTML.slice(0, 300))}; ${p.errs.slice(0, 3)}`); } slowest = Math.max(slowest, Date.now() - t); };
+  const go = async (p, h) => { await p.goto(U + "#" + h); await p.waitForFunction(x => location.hash.split("?")[0] === "#" + x.split("?")[0] && document.querySelector("#app h1"), h); if (/^(home|game)/.test(h)) await drawn(p, h); await p.waitForTimeout(120); };
   const h1 = p => p.textContent("h1"), wide = p => p.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const hashes = ["home", "teams", "players/bat", "players/pit", "how", "player/660271", "player/808967", "player/592450", "game/788097", "game/788114?p=12&v=all"];
   if (PART !== "use") {
@@ -17,7 +19,7 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log("BAD", m); } };
   await Promise.all([[1280, 0], [1280, 1], [390, 0], [390, 1]].map(async ([w, en]) => {
     const p = await open(w, en);
     for (const h of [...hashes, ...(w === 390 ? Object.keys(D.teams).map(t => `team/${t}`) : [])]) { await go(p, h); ok(await wide(p), `${h} ${w} scrolls sideways`); ok(!/undefined|NaN|null|\[object/.test(await p.innerText("body")), `${h} ${w} broken text`); }
-    ok(!p.errs.length, `${w} ${en} errors ${p.errs.slice(0, 2)}`);
+    ok(!p.errs.length, `${w} ${en} errors ${p.errs.slice(0, 2)}`); await p.context().close(); // every open page draws in software here
   }));
   // every player with MLB data and every game open
   ids = D.players.filter(p => p.m).map(p => `player/${p.id}`).concat(D.games.map(g => `game/${g.pk}`), D.players.filter(p => !p.m).map(p => `player/${p.id}`));
@@ -25,7 +27,7 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log("BAD", m); } };
     const p = await open(390); let c = 0; await go(p, "home");
     for (const h of ids.filter((_, i) => i % 4 === k)) {
       const want = h.startsWith("game") ? null : D.players.find(q => `player/${q.id}` === h);
-      await p.evaluate(x => { document.querySelector("#app").innerHTML = ""; location.hash = x; }, h); await p.waitForSelector("#app h1"); if (h.startsWith("game")) { await p.waitForSelector("#stage canvas"); await p.waitForSelector("#scenes button.on"); }
+      await p.evaluate(x => { document.querySelector("#app").innerHTML = ""; location.hash = x; }, h); await p.waitForSelector("#app h1"); if (h.startsWith("game")) { await drawn(p, h); await p.waitForSelector("#scenes button.on"); }
       const s = await p.innerText("#app"); if (/undefined|NaN|null|\[object/.test(s) || (want && !s.includes(want.j || want.n)) || !(await wide(p))) { ok(false, h); } c++;
     }
     ok(!p.errs.length, `all pages: ${p.errs.slice(0, 2)}`); return c;
@@ -59,5 +61,5 @@ const ok = (c, m) => { n++; if (!c) { bad++; console.log("BAD", m); } };
   { const b2 = await chromium.launch({ args: ["--disable-3d-apis"] }), q = await b2.newPage(); await q.goto(`${U}#game/788094?p=60`); await q.waitForSelector(".flat .mini").then(() => ok(true), () => ok(false, "no figure without WebGL")); await q.click('#scenes [data-i="57"]'); ok((await q.innerText(".flat")).includes("ハーパー"), "figure follows the list"); await q.goto(`${U}#player/660271`); await q.waitForFunction(() => document.querySelector("h1").textContent === "大谷翔平"); await q.waitForTimeout(800); ok(await q.locator("#d3").count() === 0, "no empty 3D box"); await b2.close(); }
   for (const [a, h] of [["japan-batters.html", "#team/JPN"], ["dr-pitchers.html", "#team/DOM"], ["qf-jpn-ven.html", "#game/788097"], ...(U.startsWith("https") ? [["japan-batters/abc.html", "#team/JPN"]] : [])]) { await p.goto(U + a); await p.waitForURL(u => String(u).endsWith(h), { timeout: 8000 }).then(() => ok(true), () => ok(false, `old address ${a} -> ${p.url()}`)); }
   }
-  await b.close(); console.log(`${n} checks, ${bad} bad, ${ids.length} players and games opened`); process.exit(bad ? 1 : 0);
+  await b.close(); console.log(`${n} checks, ${bad} bad, ${ids.length} players and games opened, slowest 3D start ${slowest} ms`); process.exit(bad ? 1 : 0);
 })();
