@@ -62,7 +62,10 @@ jobs:
           /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
           python -m http.server 8000 --directory _site --bind 127.0.0.1 > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8000/data/site.json && break; sleep 1; done
-          NODE_PATH=/tmp/pw/node_modules node tests/site_browser_check.js http://127.0.0.1:8000/
+          export NODE_PATH=/tmp/pw/node_modules
+          node tests/site_browser_check.js http://127.0.0.1:8000/ pages & pages=$!
+          node tests/site_browser_check.js http://127.0.0.1:8000/ use
+          wait $pages
       - uses: actions/upload-pages-artifact@v3
         if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_run')
         with:

@@ -22,7 +22,7 @@ for (const c of L.LEADERS) {
 }
 // list orders
 for (const r of ["bat", "pit"]) for (const s of L.SORTS[r]) assert(L.sorted(r, D.players, s).length > 250);
-const m = L.sorted("bat", D.players, "mlb"); assert.strictEqual(m[0].n, "Aaron Judge"); assert(m[0].l.bat.PA >= L.FLOOR.mpa);
+assert.strictEqual(L.sorted("bat", D.players, "hr")[0].w.bat.HR, 3); const m = L.sorted("bat", D.players, "mlb"); assert.strictEqual(m[0].n, "Aaron Judge"); assert(m[0].l.bat.PA >= L.FLOOR.mpa);
 assert(L.fold("José Ramírez").includes(L.fold("jose ram")) && L.fold("アーロン・ジャッジ").includes(L.fold("アーロンジャッジ")) && L.fold("ガ") !== L.fold("カ"));
 // both languages have the same texts, and every event and pitch has a name
 const shape = x => (typeof x === "function" ? "f" : Array.isArray(x) ? x.map(shape) : x && typeof x === "object" ? Object.fromEntries(Object.keys(x).sort().map(k => [k, shape(x[k])])) : "s");

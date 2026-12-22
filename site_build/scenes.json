@@ -1,0 +1,12 @@
+[
+ {"pk": 788094, "i": 60, "ja": "優勝を決めた一打", "en": "The hit that won the title", "ja2": "決勝の9回、同点から勝ち越し", "en2": "Final, 9th inning, from tied to ahead"},
+ {"pk": 788094, "i": 57, "ja": "あと4人から追いつくホームラン", "en": "Tied with four outs left", "ja2": "決勝の8回、2点差を一振りで同点に", "en2": "Final, 8th inning, two runs with one swing"},
+ {"pk": 788094, "i": 67, "ja": "世界一が決まった最後の1球", "en": "The last pitch of the tournament", "ja2": "決勝の9回裏、三振で試合終了", "en2": "Final, a strikeout ends it"},
+ {"pk": 788097, "i": 4, "ja": "大谷翔平、すぐに取り返す130メートル弾", "en": "Ohtani answers right away", "ja2": "準々決勝の1回、日本の最初の打者", "en2": "Quarterfinal, Japan's first batter"},
+ {"pk": 788097, "i": 25, "ja": "森下翔太、3点を勝ち越す一発", "en": "Morishita puts Japan ahead by three", "ja2": "準々決勝の3回、日本が逆転", "en2": "Quarterfinal, 3rd inning"},
+ {"pk": 788097, "i": 47, "ja": "日本がひっくり返された3点ホームラン", "en": "The homer that beat Japan", "ja2": "準々決勝の6回、ベネズエラが逆転", "en2": "Quarterfinal, 6th inning, Venezuela takes the lead"},
+ {"pk": 788114, "i": 12, "ja": "大谷翔平の満塁ホームラン", "en": "Ohtani's grand slam", "ja2": "日本の初戦、一振りで4点", "en2": "Japan's first game, four runs with one swing"},
+ {"pk": 788105, "i": 71, "ja": "大会でいちばん遠くへ飛んだ打球", "en": "The longest ball of the tournament", "ja2": "オニール・クルーズ（ドミニカ共和国）", "en2": "Oneil Cruz, Dominican Republic"},
+ {"pk": 788108, "i": 83, "ja": "負けまであと1人からの逆転サヨナラ", "en": "One out from losing, then a walk-off", "ja2": "オランダ対ニカラグアの9回裏", "en2": "Netherlands v Nicaragua, bottom of the 9th"},
+ {"pk": 788100, "i": 73, "ja": "大会でいちばん速い球で三振", "en": "Struck out by the fastest pitch", "ja2": "メイソン・ミラー（アメリカ）", "en2": "Mason Miller, USA"}
+]

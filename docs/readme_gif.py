@@ -2,49 +2,37 @@
 
     python docs/readme_gif.py <frames dir>
 
-Writes docs/images/site_tour.gif (home, team, player, zones, game, each with a Japanese caption) and
-docs/images/site_index.png (the first page).
-Only screenshots of the public site are used; no number is typed here.
+Writes docs/images/replay.gif (the play that decided the final, in the site's 3D view) and
+docs/images/site_index.png (the first page). Only pictures of the site are used; no number is typed here.
 """
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image
 
-FRAMES = [
-    ("f1.png", "① 大会の結果から始まる"),
-    ("f2.png", "② 国ごとの試合と全選手の成績"),
-    ("f3.png", "③ 選手: 大会の成績と、大会前のMLB成績"),
-    ("f4.png", "④ コース別・左右別・球種別の得意と苦手"),
-    ("f5.png", "⑤ 試合: 得点につながった打席"),
-]
-WIDTH = 820
-BAR = 54
-FONT = "/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc"
+WIDTH, STEP = 560, 170
 
 
 def main(src: Path) -> None:
     out = Path(__file__).resolve().parent / "images"
-    out.mkdir(exist_ok=True)
-    font = ImageFont.truetype(FONT, 26)
-    frames = []
-    for name, caption in FRAMES:
-        im = Image.open(src / name).convert("RGB")
-        im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-        canvas = Image.new("RGB", (WIDTH, im.height + BAR), (29, 78, 137))
-        canvas.paste(im, (0, BAR))
-        ImageDraw.Draw(canvas).text((18, BAR // 2), caption, font=font, fill="white", anchor="lm")
-        frames.append(canvas)
-    pal = [f.quantize(colors=128, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for f in frames]
-    durations = [2600] * (len(pal) - 1) + [4000]
-    pal[0].save(out / "site_tour.gif", save_all=True, append_images=pal[1:], duration=durations,
-                loop=0, optimize=True)
-
-    idx = Image.open(src / "index.png").convert("RGB")
-    idx = idx.resize((1600, round(idx.height * 1600 / idx.width)), Image.LANCZOS)
-    idx.quantize(colors=96, method=Image.Quantize.MEDIANCUT).save(out / "site_index.png", optimize=True)
-    for f in ("site_tour.gif", "site_index.png"):
-        print(f, (out / f).stat().st_size, "bytes")
+    frames = [Image.open(f).convert("RGB") for f in sorted(src.glob("r[0-9]*.png"))]
+    frames = [f.resize((WIDTH, round(f.height * WIDTH / f.width)), Image.LANCZOS) for f in frames]
+    # one palette for all frames, from a few of them
+    some = frames[:: max(1, len(frames) // 6)]
+    sheet = Image.new("RGB", (WIDTH, sum(f.height for f in some) + 480), (0, 0, 0))
+    # flags, labels and lamps are small: their colours get a place in the palette, too
+    accents = ("#ffcc00", "#00247d", "#cf142b", "#ffc857", "#ffffff", "#b22234", "#3c3b6e", "#4fd07a", "#ff5b4f", "#8c1c2e")
+    for i, c in enumerate(accents):
+        sheet.paste(c, (i * WIDTH // len(accents), sheet.height - 480, (i + 1) * WIDTH // len(accents), sheet.height))
+    y = 0
+    for f in some:
+        sheet.paste(f, (0, y))
+        y += f.height
+    pal = sheet.quantize(colors=128, method=Image.Quantize.MEDIANCUT)
+    gif = [f.quantize(palette=pal, dither=Image.Dither.NONE) for f in frames]
+    gif[0].save(out / "replay.gif", save_all=True, append_images=gif[1:], duration=[STEP] * (len(gif) - 1) + [4000], loop=0, optimize=True)
+    Image.open(src / "index.png").convert("RGB").resize((1000, 1000), Image.LANCZOS).save(out / "site_index.png", optimize=True)
+    print(len(gif), "frames,", (out / "replay.gif").stat().st_size, "B")
 
 
 if __name__ == "__main__":

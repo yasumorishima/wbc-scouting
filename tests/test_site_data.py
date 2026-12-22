@@ -130,3 +130,7 @@ def test_old_addresses(out, site):
 
 def test_front(out):
     subprocess.run(["node", str(ROOT / "tests" / "site_front_check.js"), str(out)], check=True)
+
+
+def test_play(out):
+    subprocess.run(["node", str(ROOT / "tests" / "site_play_check.js"), str(out)], check=True)
