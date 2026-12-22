@@ -174,7 +174,9 @@ def batting_stats(df: pd.DataFrame) -> dict:
     tb = n_1b + 2 * n_2b + 3 * n_3b + 4 * n_hr
 
     avg = n_h / n_ab if n_ab else 0
-    obp = (n_h + n_bb + n_hbp) / n_pa if n_pa else 0
+    # on-base percentage leaves out sacrifice bunts and catcher's interference
+    n_ob = n_ab + n_bb + n_hbp + len(pa[pa["events"].isin({"sac_fly", "sac_fly_double_play"})])
+    obp = (n_h + n_bb + n_hbp) / n_ob if n_ob else 0
     slg = tb / n_ab if n_ab else 0
     ops = obp + slg
     k_pct = n_k / n_pa * 100 if n_pa else 0

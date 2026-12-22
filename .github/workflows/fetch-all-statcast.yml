@@ -47,7 +47,7 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install pybaseball pandas
+        run: pip install requests pandas
 
       - name: Fetch batters
         run: |

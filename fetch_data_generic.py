@@ -8,10 +8,12 @@ Usage:
 
 import argparse
 import importlib
+import io
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
-from pybaseball import statcast_batter, statcast_pitcher
+import requests
 
 KEEP_COLS_BATTER = [
     "batter", "player_name", "game_date", "pitch_type",
@@ -30,10 +32,16 @@ KEEP_COLS_PITCHER = [
     "bb_type", "release_extension", "spin_axis",
 ]
 
+# Regular season only (hfGT=R|). pybaseball's statcast_batter / statcast_pitcher also return spring
+# training and the postseason, so until 2026-12-22 the "2025" of Shohei Ohtani had 62 home runs (55).
+# The range is wide on purpose: it keeps the opening series abroad (2024 Seoul, 2025 Tokyo).
 SEASONS = {
-    2024: ("2024-03-20", "2024-11-05"),
-    2025: ("2025-03-20", "2025-11-05"),
+    2024: ("2024-03-01", "2024-11-30"),
+    2025: ("2025-03-01", "2025-11-30"),
 }
+URL = "https://baseballsavant.mlb.com/statcast_search/csv"
+ROW_LIMIT = 25000   # Savant cuts a result off here
+WORKERS = 4
 
 
 def load_players(country: str, pitchers: bool):
@@ -54,58 +62,47 @@ def load_players(country: str, pitchers: bool):
     return []
 
 
-def fetch_batters(players: list, years: list) -> pd.DataFrame:
-    frames = []
-    total = len(players) * len(years)
-    idx = 0
-    for year in years:
-        start, end = SEASONS[year]
-        for p in players:
-            idx += 1
-            print(f"[{idx}/{total}] {p['name']} ({year}) ...", end=" ", flush=True)
-            try:
-                df = statcast_batter(start, end, p["mlbam_id"])
-                if df is not None and len(df) > 0:
-                    available = [c for c in KEEP_COLS_BATTER if c in df.columns]
-                    df = df[available].copy()
-                    df["season"] = year
-                    frames.append(df)
-                    print(f"{len(df)} rows")
-                else:
-                    print("no data")
-            except Exception as e:
-                print(f"ERROR: {e}")
-            time.sleep(2)
-    if not frames:
-        return None
-    return pd.concat(frames, ignore_index=True)
+def fetch_one(player: dict, year: int, pitchers: bool) -> pd.DataFrame:
+    """One player's regular-season pitches of one year. Any failure stops the run: a player who
+    could not be fetched must not look like a player without data."""
+    start, end = SEASONS[year]
+    kind = "pitcher" if pitchers else "batter"
+    params = {"all": "true", "hfGT": "R|", "player_type": kind, "game_date_gt": start,
+              "game_date_lt": end, f"{kind}s_lookup[]": player["mlbam_id"], "type": "details"}
+    for attempt in range(5):
+        try:
+            r = requests.get(URL, params=params, timeout=120)
+            r.raise_for_status()
+            text = r.content.decode("utf-8-sig")
+            if not text.strip():
+                return pd.DataFrame()
+            df = pd.read_csv(io.StringIO(text), low_memory=False)
+            if "game_type" not in df.columns:
+                raise ValueError(f"not a Statcast table: {text[:80]!r}")
+            break
+        except (requests.RequestException, ValueError) as e:
+            if attempt == 4:
+                raise SystemExit(f"ERROR: {player['name']} {year}: {e}")
+            time.sleep(5 * 2 ** attempt)
+    if df.empty:
+        return df
+    if len(df) >= ROW_LIMIT:
+        raise SystemExit(f"ERROR: {player['name']} {year}: {len(df)} rows, the result is cut off")
+    if set(df["game_type"]) != {"R"} or set(df[kind]) != {player["mlbam_id"]}:
+        raise SystemExit(f"ERROR: {player['name']} {year}: other games or players in the result")
+    df = df[KEEP_COLS_PITCHER if pitchers else KEEP_COLS_BATTER].copy()
+    df["season"] = year
+    return df
 
 
-def fetch_pitchers(players: list, years: list) -> pd.DataFrame:
-    frames = []
-    total = len(players) * len(years)
-    idx = 0
-    for year in years:
-        start, end = SEASONS[year]
-        for p in players:
-            idx += 1
-            print(f"[{idx}/{total}] {p['name']} ({year}) ...", end=" ", flush=True)
-            try:
-                df = statcast_pitcher(start, end, p["mlbam_id"])
-                if df is not None and len(df) > 0:
-                    available = [c for c in KEEP_COLS_PITCHER if c in df.columns]
-                    df = df[available].copy()
-                    df["season"] = year
-                    frames.append(df)
-                    print(f"{len(df)} rows")
-                else:
-                    print("no data")
-            except Exception as e:
-                print(f"ERROR: {e}")
-            time.sleep(2)
-    if not frames:
-        return None
-    return pd.concat(frames, ignore_index=True)
+def fetch(players: list, years: list, pitchers: bool):
+    jobs = [(p, y) for y in years for p in players]
+    with ThreadPoolExecutor(WORKERS) as pool:
+        frames = list(pool.map(lambda j: fetch_one(*j, pitchers), jobs))
+    for (p, y), f in zip(jobs, frames):
+        print(f"{p['name']} ({y}): {len(f)} rows")
+    frames = [f for f in frames if len(f)]
+    return pd.concat(frames, ignore_index=True) if frames else None
 
 
 def main():
@@ -126,10 +123,7 @@ def main():
         print("No players with valid mlbam_id — skipping.")
         return
 
-    if args.pitchers:
-        df = fetch_pitchers(players, years)
-    else:
-        df = fetch_batters(players, years)
+    df = fetch(players, years, args.pitchers)
 
     if df is None or len(df) == 0:
         print("No data fetched — skipping.")
