@@ -334,6 +334,7 @@ def main():
     site, pages, pool = build()
     (out / "data" / "p").mkdir(parents=True, exist_ok=True)
     site["pool"] = pool
+    site["scenes"] = json.loads((ROOT / "site_build" / "scenes.json").read_text(encoding="utf-8"))
     dump(out / "data" / "site.json", site)
     for pid, d in pages.items():
         dump(out / "data" / "p" / f"{pid}.json", d)
@@ -344,6 +345,11 @@ def main():
     (out / "qf-jpn-ven.html").write_text(REDIRECT.format(to=f"./#game/{qf}"), encoding="utf-8")
     (out / "404.html").write_text(NOT_FOUND % json.dumps(TEAMS), encoding="utf-8")
     (out / ".nojekyll").touch()
+    # one file per game for the 3D view; the plate appearances are in the order of site.json
+    plays = json.loads((DATA / "wbc2026_plays.json").read_text(encoding="utf-8"))
+    (out / "data" / "g").mkdir(exist_ok=True)
+    for g in site["games"]:
+        dump(out / "data" / "g" / f"{g['pk']}.json", {"f": plays["fields"][g["venue"]], "p": plays["games"][str(g["pk"])]})
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"{len(site['games'])} games, {len(site['players'])} players, {len(pages)} with MLB data, "
           f"site.json {(out / 'data' / 'site.json').stat().st_size:,} B, all {size:,} B")

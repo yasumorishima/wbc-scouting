@@ -47,13 +47,13 @@ const WBC = (() => {
   }
 
   /* Orders of the player list. Rates without enough play go last. */
-  const SORTS = { bat: ["mlb", "wbc", "hr", "pa"], pit: ["mlb", "wbc", "k", "ip"] };
+  const SORTS = { bat: ["hr", "h", "wbc", "mlb"], pit: ["k", "ip", "wbc", "mlb"] };
   function key(role, sort, p) {
     const w = p.w[role], m = p.l && p.l[role];
     if (role === "bat") {
       if (sort === "mlb") return m && m.PA >= FLOOR.mpa ? ops(m) : -1;
       if (sort === "wbc") return w && w.PA >= FLOOR.pa ? ops(w) : -1;
-      return w ? (sort === "hr" ? w.HR : w.PA) : -1;
+      return w ? (sort === "hr" ? w.HR : w.H) : -1;
     }
     if (sort === "mlb") return m && m.BF >= FLOOR.mbf ? -era(m) : -1e3;
     if (sort === "wbc") return w && w.outs >= FLOOR.outs ? -era(w) : -1e3;
