@@ -2,8 +2,8 @@
 
     python docs/readme_gif.py <frames dir>
 
-Writes docs/images/site_tour.gif (index -> Japan batters -> Ohtani -> heat map -> spray chart,
-each frame with a Japanese caption) and docs/images/site_index.png (the index page).
+Writes docs/images/site_tour.gif (home, team, player, zones, game, each with a Japanese caption) and
+docs/images/site_index.png (the first page).
 Only screenshots of the public site are used; no number is typed here.
 """
 import sys
@@ -12,11 +12,11 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 FRAMES = [
-    ("f1_index.png", "① 目次: 国と「打者／投手」を選ぶ"),
-    ("f2_team.png", "② チームの概要（日本の打者）"),
-    ("f3_player.png", "③ 左のメニューで選手を選ぶ（例: 大谷翔平）"),
-    ("f4_heatmap.png", "④ コース別の打率（どこが得意・苦手か）"),
-    ("f5_spray.png", "⑤ 打球がどこへ飛んだか（守備位置の参考）"),
+    ("f1.png", "① 大会の結果から始まる"),
+    ("f2.png", "② 国ごとの試合と全選手の成績"),
+    ("f3.png", "③ 選手: 大会の成績と、大会前のMLB成績"),
+    ("f4.png", "④ コース別・左右別・球種別の得意と苦手"),
+    ("f5.png", "⑤ 試合: 得点につながった打席"),
 ]
 WIDTH = 820
 BAR = 54
@@ -31,7 +31,7 @@ def main(src: Path) -> None:
     for name, caption in FRAMES:
         im = Image.open(src / name).convert("RGB")
         im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-        canvas = Image.new("RGB", (WIDTH, im.height + BAR), (214, 48, 49))
+        canvas = Image.new("RGB", (WIDTH, im.height + BAR), (29, 78, 137))
         canvas.paste(im, (0, BAR))
         ImageDraw.Draw(canvas).text((18, BAR // 2), caption, font=font, fill="white", anchor="lm")
         frames.append(canvas)

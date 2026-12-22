@@ -1,7 +1,7 @@
 name: App smoke test
 
 # Run every app once with Streamlit's AppTest (one process per app) and fail
-# on any uncaught exception (the apps are the source of the pre-rendered Pages site).
+# on any uncaught exception.
 
 on:
   pull_request:
