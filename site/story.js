@@ -30,7 +30,7 @@ var Story = (() => {
   const outs = (n, ja) => (ja ? (n ? `${n}アウト` : "ノーアウト") : n === 1 ? "1 out" : n ? `${n} outs` : "no outs");
 
   function result(pl, n) {
-    const { ja, player } = n, h = pl.h, last = pl.ps[pl.ps.length - 1], who = player(pl.bt), at = h && POS[h[6]] ? POS[h[6]][ja ? 0 : 1] : "", k = h && h[5], fly = k === "fly_ball" || k === "popup" || k === "line_drive";
+    const { ja, player } = n, h = pl.h, last = pl.ps[pl.ps.length - 1], who = player(pl.bt), at = h ? (POS[h[6]] ? POS[h[6]][ja ? 0 : 1] : side(h, ja)) : ja ? "内野" : "the infield", k = h && h[5], fly = k === "fly_ball" || k === "popup" || k === "line_drive";
     const J = {
       home_run: () => `${who}、${side(h, 1)}へホームラン！`, triple: () => `${who}、${at}への三塁打！`, double: () => `${who}、${at}への二塁打！`, single: () => `${who}、${at}へのヒット。`,
       walk: () => `${who}、四球で一塁へ。`, intent_walk: () => `${who}は申告敬遠で一塁へ。`, hit_by_pitch: () => `${who}に投球が当たり、一塁へ。`,
@@ -46,8 +46,14 @@ var Story = (() => {
       grounded_into_double_play: () => `${who} grounds into a double play.`, double_play: () => `${who} hits into a double play.`, sac_fly: () => `${who} hits a sacrifice fly to ${at}.`, sac_bunt: () => `${who} moves the runner with a bunt.`,
       field_error: () => `${who} reaches on an error.`, fielders_choice: () => `${who} reaches while the defense goes after another runner.`, fielders_choice_out: () => `${who} reaches; another runner is out.`, catcher_interf: () => `${who} reaches on catcher interference.`,
     };
-    return (ja ? J : E)[pl.e]();
+    if (h && h[5] === "ground_ball" && pl.e === "home_run") return ja ? `${who}、ランニングホームラン！` : `${who} hits an inside-the-park home run!`;
+    const f = (ja ? J : E)[pl.e]; if (f) return f();
+    // the plate appearance ended with something else than the batter's result (a runner caught, a wild pitch ...)
+    const r = pl.r.find(q => q[1] && q[2] === 0), w = Object.keys(RUN).find(k => pl.e.startsWith(k));
+    if (w && r) return ja ? `走者${player(r[0])}、${RUN[w][0]}でアウト。` : `${player(r[0])} is out: ${RUN[w][1]}.`;
+    return n.event ? `${n.event}${ja ? "。" : "."}` : ja ? "打席の途中で終わりました。" : "The plate appearance ended early.";
   }
+  const RUN = { caught_stealing: ["盗塁失敗", "caught stealing"], pickoff_caught_stealing: ["牽制", "picked off"], pickoff: ["牽制", "picked off"], other_out: ["走塁", "on the bases"] };
   const CHANGE = { first: ["先制！", "The first run of the game."], tie: ["同点に追いつきました。", "The game is tied."], turn: ["逆転！", "They take the lead!"], ahead: ["勝ち越し！", "They take the lead!"], closer: ["点差を縮めました。", "They close the gap."], more: ["リードを広げました。", "They extend the lead."] };
   function score(pl, n) {
     const r = Play.runsIn(pl); if (!r) return "";

@@ -13,10 +13,10 @@ function cameras(box, opts, x, set) {
   box.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.zoom) return S.closer(Number(b.dataset.zoom)); box.querySelectorAll("[data-cam]").forEach(q => { q.classList.toggle("on", q === b); q.setAttribute("aria-pressed", q === b); }); S.view = b.dataset.cam; S.yaw = S.pitch = 0; S.zoom = 1; set(); });
 }
 
-/* o: {plays, field, list (indexes), at, x (texts), names(pl), colors(pl), short(id), flag(team), game, auto, all, onScene(i), say(pl)} */
+/* o: {badge(box, i, over): something of the site's own on the picture, told when the play is decided; plays, field, list (indexes), at, x (texts), names(pl), colors(pl), short(id), flag(team), game, auto, all, onScene(i), say(pl)} */
 export function mount(host, o) {
   close(); const { x } = o;
-  host.innerHTML = `<div class="view">${o.poster ? `<img class="poster" src="${esc(o.poster)}" alt="">` : ""}<div class="hud"><div class="sb"></div><div class="tags" aria-hidden="true"></div><div class="cap"></div><button type="button" class="go" aria-label="${esc(x.play)}"><i></i></button></div></div>
+  host.innerHTML = `<div class="view">${o.poster ? `<img class="poster" src="${esc(o.poster)}" alt="">` : ""}<div class="hud"><div class="sb"></div>${o.badge ? `<div class="bd"></div>` : ""}<div class="tags" aria-hidden="true"></div><div class="cap"></div><button type="button" class="go" aria-label="${esc(x.play)}"><i></i></button></div></div>
     <div class="ctl"><button type="button" data-c="prev" aria-label="${esc(x.prev)}">⏮</button><button type="button" data-c="play" class="pp"></button><button type="button" data-c="next" aria-label="${esc(x.next)}">⏭</button><input type="range" min="0" max="1000" value="0" aria-label="${esc(x.seek)}"><button type="button" data-c="slow" aria-pressed="false">${esc(x.slow)}</button><button type="button" data-c="all" aria-pressed="false">${esc(x.allp)}</button></div><div class="cams"></div>`;
   const $ = s => host.querySelector(s), view = $(".view"), cap = $(".cap"), sb = $(".sb"), tags = $(".tags"), go = $(".go"), bar = $("input"), pp = $(".pp");
   let i = o.at, on = false, slow = false, all = !!o.all, auto = !!o.auto, raf = 0, prev = 0, wait = 0, seen = true, dead = false, pl, st, capKey = "", sbKey = "", ms = 16, frames = 0;
@@ -24,7 +24,7 @@ export function mount(host, o) {
   S.view = "auto";
   const lamp = (n, k, c) => Array.from({ length: k }, (_, j) => `<i class="${j < n ? c : ""}"></i>`).join("");
   function board() {
-    const n = S.now, over = n.live && n.u >= (S.F.ball ? Math.max(0.3, ...S.F.runs.filter(r => r.to === 4 && !r.out).map(r => Math.min(r.t + r.T, S.F.T - 0.5))) : 0.6), s = over ? pl.s : st.now, on1 = over ? pl.r.map(r => r[2]) : pl.r.map(r => r[1]), out = pl.o + (over ? pl.r.filter(r => r[2] === 0).length : 0), k = [s, on1, out, n.count, over].join("|"); if (k === sbKey) return; sbKey = k;
+    const n = S.now, over = n.live && n.u >= (S.F.ball ? Math.max(0.3, ...S.F.runs.filter(r => r.to === 4 && !r.out).map(r => Math.min(r.t + r.T, S.F.T - 0.5))) : 0.6), s = over ? pl.s : st.now, on1 = over ? pl.r.map(r => r[2]) : pl.r.map(r => r[1]), out = pl.o + (over ? pl.r.filter(r => r[2] === 0).length : 0), k = [s, on1, out, n.count, over].join("|"); if (k === sbKey) return; sbKey = k; if (o.badge) o.badge($(".bd"), i, over);
     const b = q => `<path class="${on1.includes(q) ? "on" : ""}" d="${{ 1: "M27 16l6 6-6 6-6-6z", 2: "M18 7l6 6-6 6-6-6z", 3: "M9 16l6 6-6 6-6-6z" }[q]}"/>`;
     sb.innerHTML = `<div class="tm">${[o.game.away, o.game.home].map((t, j) => `<span class="${j === pl.b ? "bat" : ""}">${o.flag(t)}<b>${esc(o.team(t))}</b><strong>${s[j]}</strong></span>`).join("")}</div><div class="inn"><b>${esc(Story.inning(pl, x.ja))}</b><svg viewBox="0 0 36 32" role="img" aria-label="${esc(Story.bases(on1.filter(q => q > 0 && q < 4).sort(), x.ja))}">${b(1)}${b(2)}${b(3)}</svg></div><div class="bso"><span>${esc(x.b)}${lamp(over ? 0 : n.count[0], 3, "g")}</span><span>${esc(x.s)}${lamp(over ? 0 : n.count[1], 2, "y")}</span><span>${esc(x.o)}${lamp(Math.min(3, out), out > 2 ? 3 : 2, "r")}</span></div>`;
   }
