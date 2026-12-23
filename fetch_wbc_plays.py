@@ -14,8 +14,6 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-import requests
-
 DATA = Path(__file__).parent / "data"
 OUT = DATA / "wbc2026_plays.json"
 BASE = {None: 0, "1B": 1, "2B": 2, "3B": 3, "score": 4}
@@ -28,6 +26,7 @@ def feed(pk, cache):
     p = cache and cache / f"{pk}.json"
     if p and p.exists():
         return json.loads(p.read_text(encoding="utf-8"))
+    import requests                                 # only here: the tests of runners() run without it
     r = requests.get(f"https://statsapi.mlb.com/api/v1.1/game/{pk}/feed/live", timeout=60)
     r.raise_for_status()
     return r.json()
