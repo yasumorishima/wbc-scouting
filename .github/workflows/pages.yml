@@ -59,7 +59,7 @@ jobs:
       - name: Open every page, player and game before publishing
         run: |
           npm install --no-save --prefix /tmp/pw playwright@1.56.1
-          /tmp/pw/node_modules/.bin/playwright install chromium --with-deps
+          /tmp/pw/node_modules/.bin/playwright install chromium   # no --with-deps: the runner has the libraries, and the fonts took 14 min from a slow mirror (2026-12-23)
           python -m http.server 8000 --directory _site --bind 127.0.0.1 > /tmp/http.log 2>&1 &
           for i in $(seq 1 30); do curl -sf -o /dev/null http://127.0.0.1:8000/data/site.json && break; sleep 1; done
           export NODE_PATH=/tmp/pw/node_modules
@@ -105,6 +105,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
       issues: write
     steps:
       - uses: actions/checkout@v4
