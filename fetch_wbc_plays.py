@@ -10,6 +10,7 @@ usage: python fetch_wbc_plays.py [--cache DIR]   (DIR: feeds already downloaded 
 """
 import argparse
 import json
+import re
 import math
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -97,10 +98,14 @@ def main():
     res = json.loads((DATA / "wbc2026_results.json").read_text(encoding="utf-8"))
     with ThreadPoolExecutor(4) as pool:
         feeds = list(pool.map(lambda g: feed(g["pk"], cache), res["games"]))
-    games, fields = {}, {}
+    games, fields, parks = {}, {}, {}
     for gi, (g, f) in enumerate(zip(res["games"], feeds)):
         fi = f["gameData"]["venue"]["fieldInfo"]
         fields[g["venue"]] = [fi.get(k) for k in ("leftLine", "leftCenter", "center", "rightCenter", "rightLine")]
+        # [venue id, roof closed]: which ballpark of site/parks/ the 3D view shows
+        park = [f["gameData"]["venue"]["id"], int(bool(re.search("dome|roof closed", f["gameData"]["weather"]["condition"], re.I)))]
+        if parks.setdefault(g["venue"], park) != park:
+            raise SystemExit(f"{g['pk']}: the roof of {g['venue']} was not the same in every game")
         plays, score, on, half, ends = [], [0, 0], {}, None, {}
         for p in f["liveData"]["plays"]["allPlays"]:
             if half != (p["about"]["inning"], p["about"]["isTopInning"]):
@@ -151,7 +156,7 @@ def main():
                     raise SystemExit(f"{g['pk']}: inning {n['num']} {side}: {ends[n['num'], b]} left on base, official {want}")
         games[str(g["pk"])] = plays
     out = {"source": "MLB Stats API", "pitch_cols": PITCH_COLS, "hit_cols": ["mph", "angle", "feet", "x", "y", "kind", "fielder"],
-           "runner_cols": ["id", "from", "to", "out_at"], "fields": fields, "games": games}
+           "runner_cols": ["id", "from", "to", "out_at"], "fields": fields, "parks": parks, "games": games}
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     n = [q for v in games.values() for q in v]
     print(f"{len(games)} games, {len(n)} plate appearances, {sum(len(q['ps']) for q in n)} pitches, "

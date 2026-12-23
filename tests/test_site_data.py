@@ -136,6 +136,10 @@ def test_play(out):
     subprocess.run(["node", str(ROOT / "tests" / "site_play_check.js"), str(out)], check=True)
 
 
+def test_ballparks():
+    subprocess.run(["node", str(ROOT / "tests" / "site_park_check.js")], check=True)
+
+
 def test_runners_who_stay_at_the_third_out():
     """The API does not list them; they are carried on from the plays before (fetch_wbc_plays.py)."""
     import fetch_wbc_plays as F
