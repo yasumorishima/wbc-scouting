@@ -2,13 +2,14 @@
  * node tests/site_play_check.js <built site> */
 "use strict";
 const fs = require("fs"), path = require("path"), assert = require("assert"), root = path.join(__dirname, "..", "site"), out = process.argv[2];
-const P = require(path.join(root, "play.js")); global.Play = P;
+const Parks = require(path.join(root, "parks.js")), P = require(path.join(root, "play.js")); global.Play = P;
 const S = require(path.join(root, "story.js")), { PITCHES, EVENTS } = require(path.join(root, "text.js"));
 const read = f => JSON.parse(fs.readFileSync(path.join(out, "data", f), "utf8")), D = read("site.json"), by = Object.fromEntries(D.players.map(p => [p.id, p]));
 const near = (a, b, d, m) => assert(Math.abs(a - b) <= d, `${m}: ${a} / ${b}`), HIT = { single: 1, double: 2, triple: 3, home_run: 4 };
 let n = 0, pitches = 0, balls = 0; const G = {};
 D.games.forEach((g, gi) => {
-  const { f, p: plays } = (G[g.pk] = read(`g/${g.pk}.json`)), pas = D.pas.filter(a => a[0] === gi); let score = [0, 0], half = "", outs = 0;
+  const { f: f5, v, p: plays } = (G[g.pk] = read(`g/${g.pk}.json`)), f = Parks.of(JSON.parse(fs.readFileSync(path.join(root, "parks", `${v[0]}.json`), "utf8")), 2026, v[1]), pas = D.pas.filter(a => a[0] === gi); let score = [0, 0], half = "", outs = 0;
+  [-45, 0, 45].forEach((a, i) => near(P.fence(f, a * Math.PI / 180), f5[i * 2], i === 1 ? 11 : 6, `${g.pk}: not the ballpark of the game`));
   assert.deepStrictEqual(plays.map(q => [q.i, q.b, q.bt, q.p, q.e]), pas.map(a => a.slice(1, 6)), `${g.pk}: not the plate appearances of the results`);
   plays.forEach((pl, i) => {
     const id = `${g.pk}/${i}`; n++;
@@ -26,7 +27,7 @@ D.games.forEach((g, gi) => {
     if (pl.h) {
       balls++; const b = F.ball, e = b.pos(b.T), r = Math.hypot(e[0], e[1]), [mph, angle, feet, cx, cy, kind] = pl.h, flat = b.pts.every((q, j) => !j || q[0] >= b.pts[j - 1][0]);
       assert(flat && b.pts.flat().every(Number.isFinite), `${id} path`);
-      if (pl.e === "home_run") { assert(r > b.wall && e[2] >= P.WALL, `${id} home run stays in`); const over = b.pts.find(q => Math.hypot(q[1], q[2]) >= b.wall); assert(over[3] >= 0, id); } else assert(r < b.wall, `${id} leaves the field`);
+      if (pl.e === "home_run") { assert(r > b.wall && b.how === "hr", `${id} home run stays in`); const over = b.pts.find(q => Math.hypot(q[1], q[2]) >= b.wall); assert(over[3] > P.wall(f, b.a), `${id} home run through the wall`); } else assert(r < b.wall, `${id} leaves the field`);
       near(Math.atan2(e[0], e[1]), Math.atan2(cx - 125.42, 198.27 - cy), pl.e === "home_run" ? 0.12 : 0.001, `${id} direction`);
       if (b.seen) { const d = b.pts[1], v = Math.hypot(d[1], d[2], d[3] - b.pts[0][3]) / d[0] / 1.46667; if (feet > 200) near(v, mph, mph * 0.06, `${id} exit speed`); }
       if (b.seen && feet && ["fly_ball", "line_drive"].includes(kind)) near(P.arc(mph, angle, feet, 2.5).slice(-1)[0][1], feet, 0.5, `${id} distance`);

@@ -20,9 +20,9 @@
 
 | | 中身 |
 |---|---|
-| 記録のまま | 投球の通り道（球場のカメラが測った位置・速度・加速度）、打球の速さ・角度・飛距離・方向、走者の動いた塁、点数 |
+| 記録のまま | 投球の通り道（球場のカメラが測った位置・速度・加速度）、打球の速さ・角度・飛距離・方向、走者の動いた塁、点数、フェンスの距離、ファウルゾーンの広さ |
 | 計算 | 打球が飛んでいく途中の道。測った速さと角度で飛び、記録された距離に落ちるように空気の抵抗を合わせています |
-| それらしく作ったもの | 地面を転がる打球、守備の動き、送球、走る速さ、人の形、フェンスの高さと客席（フェンスまでの距離は各球場の数字） |
+| それらしく作ったもの | 地面を転がる打球、守備の動き、送球、走る速さ、人の形、客席・屋根・色・名物（それぞれの球場に似せて描いたもの。段数や細かい形は実物と違うことがあります） |
 
 大会は1人あたり数試合なので、大会の数字から力の差は読めません。
 
@@ -60,6 +60,7 @@ flowchart LR
 
 ```
 site/          ページ（HTML / CSS / JavaScript）。scene.js = 3Dの球場、play.js = 動きの計算、story.js = 字幕
+site/park.js   球場の絵。site/parks/ が4球場のデータ（作り方と出どころは mlb-win-probability の parks_build/）
 site/vendor/   three.js r170（MIT）、site/flags/ は flag-icons 7.2.3（MIT）
 site_build/    data/ からサイト用のデータを作る
 tests/         公式成績との照合、画面の計算、ブラウザでの確認
@@ -92,6 +93,6 @@ python -m pytest -q tests
 
 ## データの出どころ
 
-[Baseball Savant](https://baseballsavant.mlb.com/)、MLB Stats API（MLB Advanced Media, L.P.）。球場の座標は `data/mlbstadiums_wbc.csv`（アプリ用）。非公式のサイトです。
+[Baseball Savant](https://baseballsavant.mlb.com/)、MLB Stats API（MLB Advanced Media, L.P.）。球場のまわりの建物と地形は © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)（`site/parks/` の建物と水のデータは [ODbL](https://opendatacommons.org/licenses/odbl/)）。球場の座標は `data/mlbstadiums_wbc.csv`（アプリ用）。非公式のサイトです。
 
 画像は `docs/readme_shots.js` と `docs/readme_gif.py` で、公開中のサイトから作り直せます。

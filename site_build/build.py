@@ -349,7 +349,7 @@ def main():
     plays = json.loads((DATA / "wbc2026_plays.json").read_text(encoding="utf-8"))
     (out / "data" / "g").mkdir(exist_ok=True)
     for g in site["games"]:
-        dump(out / "data" / "g" / f"{g['pk']}.json", {"f": plays["fields"][g["venue"]], "p": plays["games"][str(g["pk"])]})
+        dump(out / "data" / "g" / f"{g['pk']}.json", {"f": plays["fields"][g["venue"]], "v": plays["parks"][g["venue"]], "p": plays["games"][str(g["pk"])]})
     size = sum(f.stat().st_size for f in out.rglob("*") if f.is_file())
     print(f"{len(site['games'])} games, {len(site['players'])} players, {len(pages)} with MLB data, "
           f"site.json {(out / 'data' / 'site.json').stat().st_size:,} B, all {size:,} B")
