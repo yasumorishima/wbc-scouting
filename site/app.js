@@ -5,6 +5,8 @@
 "use strict";
 const L = WBC, GH = "https://github.com/yasumorishima/wbc-scouting", { esc } = Charts;
 let D = null, LANG = "ja", SHOWN = 30, BY = {}, TICK = 0;
+const shotAt = f => `shots/${document.documentElement.dataset.theme === "light" ? "day/" : ""}${f}.jpg`; // the pictures follow the page: day game on the light one
+addEventListener("themechange", () => document.querySelectorAll('img[src^="shots/"]').forEach(i => { i.src = shotAt(i.getAttribute("src").split("/").pop().replace(".jpg", "")); }));
 const PAGES = {}, GAMES = {};
 try { if (localStorage.getItem("wbc_site_lang") === "en") LANG = "en"; } catch (e) { /* storage blocked */ }
 const X = () => TXT[LANG], $ = s => document.querySelector(s), ja = () => LANG === "ja", sp = () => (ja() ? "" : " ");
@@ -41,8 +43,8 @@ const sceneHref = s => `#game/${s.pk}?p=${s.i}`;
 async function pageHome(h) {
   const x = X(), k2 = ja() ? "ja" : "en", f = D.games.find(g => g.round === "final"), c = L.won(f, f.away) ? f.away : f.home, s = L.own(f, c), q = D.games.find(g => g.round === "qf" && L.plays(g, "JPN"));
   const pr = L.record(D.games.filter(g => g.round === "pool"), "JPN"), js = L.own(q, "JPN"), hero = D.scenes[0], lead = k => L.top(D.players, k, 5), by = r => D.games.filter(g => g.round === r), semi = by("sf"), quarter = semi.flatMap(g => [g.away, g.home].map(t => by("qf").find(e => L.plays(e, t))));
-  h.innerHTML = `<section class="hero"><p class="kick">${esc(x.hero_k)}</p><h1>${esc(x.hero_t(tn(c), tn(L.other(f, c)), s[0], s[1]))}</h1><p class="lead">${esc(x.hero_p)}</p><div class="stage" id="stage"><div class="view"><img class="poster" src="shots/${hero.pk}-${hero.i}.jpg" alt="${esc(hero[k2])}"></div></div><p class="acts">${link(`#game/${f.pk}`, x.hero_go, "b main")}</p></section>
-    <section><h2>${esc(x.sc_h)}</h2><p class="ink2">${esc(x.sc_t)}</p><div class="shots">${D.scenes.map(e => `<a href="${sceneHref(e)}"><span class="im"><img src="shots/${e.pk}-${e.i}.jpg" alt="" loading="lazy" width="640" height="360"><i></i></span><b>${esc(e[k2])}</b><small>${esc(e[`${k2}2`])}</small></a>`).join("")}</div></section>
+  h.innerHTML = `<section class="hero"><p class="kick">${esc(x.hero_k)}</p><h1>${esc(x.hero_t(tn(c), tn(L.other(f, c)), s[0], s[1]))}</h1><p class="lead">${esc(x.hero_p)}</p><div class="stage" id="stage"><div class="view"><img class="poster" src="${shotAt(`${hero.pk}-${hero.i}`)}" alt="${esc(hero[k2])}"></div></div><p class="acts">${link(`#game/${f.pk}`, x.hero_go, "b main")}</p></section>
+    <section><h2>${esc(x.sc_h)}</h2><p class="ink2">${esc(x.sc_t)}</p><div class="shots">${D.scenes.map(e => `<a href="${sceneHref(e)}"><span class="im"><img src="${shotAt(`${e.pk}-${e.i}`)}" alt="" loading="lazy" width="640" height="360"><i></i></span><b>${esc(e[k2])}</b><small>${esc(e[`${k2}2`])}</small></a>`).join("")}</div></section>
     <section><h2>${esc(x.team_h)}</h2><p class="ink2">${esc(x.team_t)}</p>${wall()}<p class="ink2 gap">${esc(x.wbc)}</p></section>
     <section class="two"><div class="card ans"><h2>${flag("JPN")}${esc(x.jp_h)}</h2><p class="big">${esc(x.fin[L.finish(D.games, "JPN")])}</p><p>${esc(x.jp_t(pr[0], pr[1], tn(L.other(q, "JPN")), js[0], js[1]))} ${esc(x.jp_s)}</p><p class="acts">${link(`#game/${q.pk}`, x.jp_v, "b main")}</p></div>
       <div class="card"><h2>${esc(x.find_h)}</h2><label class="small ink2" for="find">${esc(x.find_t)}</label><input type="search" id="find" placeholder="${esc(x.find_ph)}" autocomplete="off"><ul class="lst" id="found"></ul></div></section>
@@ -54,7 +56,7 @@ async function pageHome(h) {
     const k = L.fold(inp.value), hit = k ? D.players.filter(p => L.fold(p.n).includes(k) || L.fold(p.j).includes(k)).sort((a, b) => !!b.m - !!a.m || a.id - b.id).slice(0, 6) : [];
     out.innerHTML = !k ? "" : hit.length ? hit.map(p => `<li><span>${flag(p.t)}${link(pHref(p), pn(p))}</span><small class="muted">${esc(tn(p.t))}</small></li>`).join("") : `<li>${esc(x.find_0)}</li>`;
   });
-  const d = await plays(f.pk); await stage($("#stage"), f, { at: hero.i, list: scoring(d.p), play: false, poster: `shots/${hero.pk}-${hero.i}.jpg` });
+  const d = await plays(f.pk); await stage($("#stage"), f, { at: hero.i, list: scoring(d.p), play: false, poster: shotAt(`${hero.pk}-${hero.i}`) });
 }
 const scoring = ps => ps.map((p, i) => i).filter(i => Play.runsIn(ps[i]));
 const pools = row => `<div class="two">${Object.keys(D.venues).map(id => `<div class="card"><h3>${esc(X().pool(id, D.venues[id][ja() ? 0 : 1]))}</h3><ul class="lst">${L.pool(D.teams, D.games, id).map(r => `<li>${row(r)}</li>`).join("")}</ul></div>`).join("")}</div>`;

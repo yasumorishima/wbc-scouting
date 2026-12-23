@@ -1,9 +1,9 @@
 /* Pictures of the ten plays on the first page, drawn by the site's own 3D view:
- * NODE_PATH=$(npm root -g) node docs/scene_shots.js <url of a built site>   -> site/shots/<pk>-<i>.jpg */
+ * NODE_PATH=$(npm root -g) node docs/scene_shots.js <url of a built site> [day]   -> site/shots/[day/]<pk>-<i>.jpg */
 "use strict";
-const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), out = path.join(__dirname, "..", "site", "shots");
+const { chromium } = require("playwright"), fs = require("fs"), path = require("path"), out = path.join(__dirname, "..", "site", "shots", process.argv[3] === "day" ? "day" : "");
 (async () => {
-  const U = process.argv[2], b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 900 } }), D = await (await fetch(U + "data/site.json")).json(); fs.mkdirSync(out, { recursive: true });
+  const U = process.argv[2], b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1280, height: 900 }, colorScheme: process.argv[3] === "day" ? "light" : "dark" }), D = await (await fetch(U + "data/site.json")).json(); fs.mkdirSync(out, { recursive: true });
   for (const s of D.scenes) {
     await p.goto(`${U}?${s.i}#game/${s.pk}?p=${s.i}`); await p.waitForSelector("#stage canvas"); await p.waitForTimeout(300);
     const url = await p.evaluate(async i => {

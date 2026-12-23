@@ -2,7 +2,7 @@
 
 2026年3月のWBC（野球の世界一決定戦）、**全47試合・3,492打席を3Dで見られるサイト**です。
 
-**開く: https://yasumorishima.github.io/wbc-scouting/** （登録・インストール不要、スマホ対応、日本語 / 英語）
+**開く: https://yasumorishima.github.io/wbc-scouting/** （登録・インストール不要、スマホ対応、日本語 / 英語・ライト／ダーク切り替え）
 
 <p align="center"><img src="docs/images/replay.gif" alt="決勝の9回、勝ち越しの二塁打を3Dで再生したところ。投球、打球、走者がかえる様子に字幕がつく" width="640"></p>
 
