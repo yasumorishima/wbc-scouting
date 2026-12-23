@@ -3,7 +3,8 @@
 From the MLB Stats API (keyless). A pitch is a point of release region (50 ft from the plate), a velocity and
 an acceleration, as tracked; a batted ball has exit speed, launch angle, distance and the place where it was
 fielded. Runners are kept for the last event of the plate appearance (what the 3D view shows).
-It stops when a pitch has no track, or when scores and plate appearances differ from wbc2026_results.json.
+It stops when a pitch has no track, when scores and plate appearances differ from wbc2026_results.json, or when
+the runners left on base differ from the official number of any half inning.
 
 usage: python fetch_wbc_plays.py [--cache DIR]   (DIR: feeds already downloaded as <gamePk>.json)
 """
@@ -32,9 +33,28 @@ def feed(pk, cache):
     return r.json()
 
 
-def runners(play):
-    """[[id, base before (0 = batter), base after (4 = scored, 0 = out), base of the out]] at the last event."""
-    last, out = play["playEvents"][-1]["index"] if play["playEvents"] else 0, {}
+def runners(play, on):
+    """[[id, base before (0 = batter), base after (4 = scored, 0 = out), base of the out]] at the last event.
+
+    on: who is on which base (id -> base), carried from play to play and changed here. The API does not list the
+    runners who stay when an inning ends. The same rules as mlb-win-probability site/feed.js."""
+    ev = play["playEvents"]
+    last, out, early = ev[-1]["index"] if ev else 0, {}, []
+    for r in play["runners"]:                       # steals, wild pitches ... before the last event
+        i, m = r["details"]["runner"]["id"], r["movement"]
+        if r["details"]["playIndex"] < last:
+            early.append((r["details"]["playIndex"], "move", i, 0 if m["isOut"] or m["end"] == "score" else BASE[m["end"]]))
+    for e in ev:
+        if e.get("isSubstitution") and (e.get("position") or {}).get("abbreviation") == "PR" and e.get("replacedPlayer"):
+            early.append((e["index"] - 0.5, "swap", e["replacedPlayer"]["id"], e["player"]["id"]))
+    for _, kind, i, v in sorted(early, key=lambda e: e[0]):
+        if kind == "swap":
+            if i in on:
+                on[v] = on.pop(i)
+        elif v:
+            on[i] = v
+        else:
+            on.pop(i, None)
     for r in play["runners"]:
         if r["details"]["playIndex"] != last:
             continue
@@ -48,6 +68,12 @@ def runners(play):
         p = play["matchup"].get(k)
         if p and p["id"] not in out:
             out[p["id"]] = [p["id"], b, b, 0]
+    held = {e[1] for e in out.values()}
+    for i, b in on.items():
+        if i not in out and b not in held:
+            out[i] = [i, b, b, 0]
+    on.clear()
+    on.update({e[0]: e[2] for e in out.values() if 0 < e[2] < 4})
     return sorted(out.values(), key=lambda e: -e[1])
 
 
@@ -76,8 +102,14 @@ def main():
     for gi, (g, f) in enumerate(zip(res["games"], feeds)):
         fi = f["gameData"]["venue"]["fieldInfo"]
         fields[g["venue"]] = [fi.get(k) for k in ("leftLine", "leftCenter", "center", "rightCenter", "rightLine")]
-        plays, score = [], [0, 0]
+        plays, score, on, half, ends = [], [0, 0], {}, None, {}
         for p in f["liveData"]["plays"]["allPlays"]:
+            if half != (p["about"]["inning"], p["about"]["isTopInning"]):
+                half = (p["about"]["inning"], p["about"]["isTopInning"])
+                on.clear()
+                on.update({e["player"]["id"]: e.get("base") or 2 for e in p["playEvents"] if e["details"].get("eventType") == "runner_placed"})
+            left = runners(p, on)
+            ends[half[0], 0 if half[1] else 1] = len(on)
             r, a = p["result"], p["about"]
             after = [r["awayScore"], r["homeScore"]]
             if r.get("type") != "atBat" or not a["isComplete"] or r["eventType"].startswith(NOT_PA):
@@ -102,7 +134,7 @@ def main():
             plays.append({"i": a["inning"], "b": 0 if a["isTopInning"] else 1, "o": outs, "bt": p["matchup"]["batter"]["id"],
                           "p": p["matchup"]["pitcher"]["id"], "bs": p["matchup"]["batSide"]["code"],
                           "ph": p["matchup"]["pitchHand"]["code"], "e": r["eventType"], "s": after, "s0": score,
-                          "r": runners(p), "ps": ps, "h": hit})
+                          "r": left, "ps": ps, "h": hit})
             score = after
         mine = [(q[1], q[2], q[3], q[4], q[5]) for q in res["pas"] if q[0] == gi]
         if score != g["score"] or mine != [(q["i"], q["b"], q["bt"], q["p"], q["e"]) for q in plays]:
@@ -112,6 +144,12 @@ def main():
                 run = sum(q["s"]) - sum(q["s0"])
                 if sum(1 for e in q["r"] if e[2] == 4) > run:
                     raise SystemExit(f"{g['pk']}: more runners home than runs")
+        # runners left when each half ended = the official number
+        for n in f["liveData"]["linescore"]["innings"]:
+            for b, side in enumerate(("away", "home")):
+                want = n[side].get("leftOnBase")
+                if (n["num"], b) in ends and ends[n["num"], b] != want:
+                    raise SystemExit(f"{g['pk']}: inning {n['num']} {side}: {ends[n['num'], b]} left on base, official {want}")
         games[str(g["pk"])] = plays
     out = {"source": "MLB Stats API", "pitch_cols": PITCH_COLS, "hit_cols": ["mph", "angle", "feet", "x", "y", "kind", "fielder"],
            "runner_cols": ["id", "from", "to", "out_at"], "fields": fields, "games": games}

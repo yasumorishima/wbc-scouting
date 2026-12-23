@@ -87,7 +87,8 @@ var Play = (() => {
       const batter = r[1] === 0, caught = b && b.how === "catch", stay = r[2] === r[1] && !batter;
       if (stay) { runs.push({ id: r[0], from: r[1], to: r[1], t: 0, T: 0.01, out: false }); continue; }
       const out = r[2] === 0, to = out ? r[3] || r[1] + 1 : r[2], n = Math.max(0.3, to - r[1]);
-      if (!b && out) continue;                                    // strikeout: nobody runs
+      if (!b && out && batter) continue;                          // strikeout: the batter does not run
+      if (!b && out) { const s = 0.05, T = n * 3.6, to3 = [...BASES[r[3] || Math.min(3, r[1] + 1)], 3]; throws.push({ t: 0.75, T: s + T - 0.85, from: [0, -4, 5], to: to3, by: 2, at: COVER[r[3]] ? COVER[r[3]][0] : 6, hop: 7 }); runs.push({ id: r[0], from: r[1], to, t: s, T, out, stop: s + T }); continue; }   // a runner caught: the catcher throws
       let s = walk ? 0.8 : batter ? 0.35 : 0.1, T = n * (walk ? 5 : b.how === "hr" ? 4.3 : 3.45);
       if (caught && batter) { runs.push({ id: r[0], from: 0, to: 0.9, t: s, T: 4.2, out: true, stop: b.T }); continue; }
       if (caught && !batter) { s = b.T + 0.15; T = n * 3.5; }
@@ -95,7 +96,7 @@ var Play = (() => {
       runs.push({ id: r[0], from: r[1], to, t: s, T, out, stop: outs[r[0]] ? s + T : null });
     }
     const last = Math.max(b ? b.T : 0, t, ...runs.filter(r => !walk && !(b && b.how === "hr")).map(r => (r.stop || r.t + r.T)));
-    return { ball: b, who, throws, runs, T: walk ? (runs.length ? 3 : 1.4) : b.how === "hr" ? b.T + 3 : last + 0.4 };
+    return { ball: b, who, throws, runs, T: walk ? (throws.length ? last + 0.6 : runs.some(r => r.from !== r.to) ? 3 : 1.4) : b.how === "hr" ? b.T + 3 : last + 0.4 };
   }
 
   // ---------- words ----------

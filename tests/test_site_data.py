@@ -134,3 +134,21 @@ def test_front(out):
 
 def test_play(out):
     subprocess.run(["node", str(ROOT / "tests" / "site_play_check.js"), str(out)], check=True)
+
+
+def test_runners_who_stay_at_the_third_out():
+    """The API does not list them; they are carried on from the plays before (fetch_wbc_plays.py)."""
+    import fetch_wbc_plays as F
+    man = lambda i: {"id": i}
+    move = lambda i, at, a, b, out=None: {"details": {"runner": man(i), "playIndex": at}, "movement": {"originBase": a, "end": b, "outBase": out, "isOut": bool(out)}}
+    play = lambda n, runs, ev=(), **post: {"playEvents": [*ev, {"index": n, "details": {}}], "runners": runs, "matchup": post}
+    on = {}
+    F.runners(play(0, [move(1, 0, None, "1B")], postOnFirst=man(1)), on)
+    # a steal, then a pinch runner, then a strikeout
+    swap = {"index": 2, "details": {}, "isSubstitution": True, "position": {"abbreviation": "PR"}, "player": man(5), "replacedPlayer": man(1)}
+    assert F.runners(play(3, [move(1, 1, "1B", "2B"), move(2, 3, None, None, "1B")], [swap], postOnSecond=man(5)), on) == [[5, 2, 2, 0], [2, 0, 0, 1]]
+    assert F.runners(play(0, [move(3, 0, None, None, "1B")]), on) == [[5, 2, 2, 0], [3, 0, 0, 1]]
+    # in the published data: the bases are never emptier than the plate appearance before left them, except by a play in between
+    games = json.loads((ROOT / "data/wbc2026_plays.json").read_text(encoding="utf-8"))["games"]
+    third = [q for v in games.values() for q in v if q["o"] + sum(e[2] == 0 for e in q["r"]) == 3]
+    assert sum(any(0 < e[1] == e[2] for e in q["r"]) for q in third) > 350
