@@ -14,8 +14,8 @@ const EVENTS = {
 };
 const VENUES = { "Tokyo Dome": "東京ドーム", "Hiram Bithorn Stadium": "ヒラム・ビソーン・スタジアム", "Daikin Park": "ダイキン・パーク", "loanDepot park": "ローンデポ・パーク" };
 /* One strong / weak point; several pitches with the same finding share a line. l = [pitch, value, average] */
-const ptJa = (l, say, unit) => (l.length < 2 ? `${l[0][0]}：${say}（${unit} ${l[0][1]}、平均 ${l[0][2]}）` : `${say}球種（${unit}）：${l.map(([p, v, a]) => `${p} ${v}（平均 ${a}）`).join("、")}`);
-const ptEn = (l, say, unit) => (l.length < 2 ? `${l[0][0]}: ${say} (${unit} ${l[0][1]}, average ${l[0][2]})` : `${say[0].toUpperCase()}${say.slice(1)} (${unit}): ${l.map(([p, v, a]) => `${p} ${v} (average ${a})`).join(", ")}`);
+const ptJa = (l, say, unit) => (l.length < 2 ? `${l[0][0]}：${say}（${unit} ${l[0][1]}、平均 ${l[0][2]}）` : `${say}球種（${unit}）`);
+const ptEn = (l, say, unit) => (l.length < 2 ? `${l[0][0]}: ${say} (${unit} ${l[0][1]}, average ${l[0][2]})` : `${say[0].toUpperCase()}${say.slice(1)} (${unit})`);
 const TXT = {
   ja: {
     title: "WBC 2026 を3Dで見る", desc: "2026年WBCの全47試合を3Dで。国と選手から選べます", nav: { home: "ホーム", teams: "国", players: "選手", how: "はじめての方へ" },
@@ -47,12 +47,19 @@ const TXT = {
     w_h: "大会での成績", m_h: "大会前のMLB成績（2024・2025年の合計）", w_no: "発表された名簿にいましたが、大会には出場していません。", m_no: "2024・2025年にMLBの試合に出ていないため、MLBのデータはありません。", m_no_role: { bat: "MLBでの打撃データは載せていません。", pit: "MLBでの投球データは載せていません。" },
     w_bat: (g, ab, h, hr, rbi) => `${g}試合 ${ab}打数${h}安打${hr ? ` ${hr}本塁打` : ""}${rbi ? ` ${rbi}打点` : ""}`, w_pit: (g, ip, er, k) => `${g}試合 ${ip} 自責点${er} 奪三振${k}`,
     few: "短い大会なので、数字は数打席で大きく変わります。力の差とは読めません。", st: { avg: "打率", obp: "出塁率", slg: "長打率", ops: "OPS", hr: "本塁打", kp: "三振の割合", bp: "四球の割合", pa: "打席", era: "防御率", whip: "WHIP（1回に出した走者）", ip: "投球回", bf: "対戦打者" }, mlbavg: v => `MLB平均 ${v}`,
+    why: {
+      h: "この試合は、どう決まった？", tug: "丸1つが1点。囲んだ回が、勝負の決まった回です。", who: "だれの打席で点が入った？", whoN: "丸1つが1点（打点）。相手のミスなどで入った点は、だれの分にも数えません。", zero: "点を入れた打席はありません。",
+      say: (t, w, early) => `${w.i + 1}回${w.s ? "裏" : "表"}、${t}が${w.n}点を取って${{ first: "先制", ahead: "勝ち越し", turn: "逆転" }[w.k]}。${w.walk && !early ? "その場で試合終了（サヨナラ勝ち）。" : "そのまま一度も追いつかれずに勝った。"}`,
+      got: "取った点（丸1つが1点）", lost: "取られた点",
+      key: { bat: [["g", "ホームラン"], ["f", "ヒット"], ["", "ヒットにならなかった打数"]], pit: [["g", "三振で取ったアウト"], ["f", "そのほかのアウト"]] },
+      hits: "ヒットの割合", cell: (h, n) => `${n}回中${h}本`, side: { L: "左投手", R: "右投手" }, miss: (v, a, k, n) => `${v}（平均 ${a}）${n}回中${k}回`, np: "斜線の回は、攻撃がありませんでした。", early: n => `点差が大きく開いたので、規則により${n}回で終わりました（コールド）。`, slg: (v, a) => `${v}（平均 ${a}）`, tick: "棒がこの選手、縦の線が平均です。",
+    },
     pt_h: "この選手の得意・苦手（MLBの記録から）", good: { bat: "得意", pit: "得意" }, bad: { bat: "苦手", pit: "苦手" }, pt_none: "平均とはっきり違う点は出ていません。", pt_n: { bat: n => `平均は、このサイトの打者${n}人の平均です。偶然では出にくい差だけを挙げています。`, pit: n => `平均は、このサイトの投手${n}人の平均です。偶然では出にくい差だけを挙げています。` },
     cells: ["内角高め", "真ん中高め", "外角高め", "内角の真ん中の高さ", "ど真ん中", "外角の真ん中の高さ", "内角低め", "真ん中低め", "外角低め"],
     pt: {
-      bat: { miss: (l, g) => ptJa(l, `${g ? "空振りが少ない" : "空振りが多い"}`, "振って当たらない割合"), slg: (l, g) => ptJa(l, `${g ? "長打が多い" : "打てていない"}`, "長打率"),
+      bat: { miss: (l, g) => ptJa(l, `${g ? "空振りが少ない" : "空振りが多い"}`, "振って当たらない割合"), slg: (l, g) => ptJa(l, `${g ? "長打が多い" : "打てていない"}`, "長打率＝1打数で進んだ塁の平均"),
         cell: (c, g, v, a, h, ab) => `${c}：${g ? "よく打つ" : "打てていない"}（打率 ${v}＝${ab}打数${h}安打、平均 ${a}）`, side: (s, v, w) => `${s === "L" ? "左" : "右"}投手に弱い（OPS ${v}、${s === "L" ? "右" : "左"}投手には ${w}）` },
-      pit: { miss: (l, g) => ptJa(l, `${g ? "空振りを多く取る" : "空振りが少ない"}`, "振って当たらない割合"), slg: (l, g) => ptJa(l, `${g ? "長打を許していない" : "長打を打たれている"}`, "長打率"),
+      pit: { miss: (l, g) => ptJa(l, `${g ? "空振りを多く取る" : "空振りが少ない"}`, "振って当たらない割合"), slg: (l, g) => ptJa(l, `${g ? "長打を許していない" : "長打を打たれている"}`, "長打率＝1打数で進んだ塁の平均"),
         cell: (c, g, v, a, h, ab) => `${c}：${g ? "打たれていない" : "打たれている"}（打率 ${v}＝${ab}打数${h}安打、平均 ${a}）`, side: (s, v, w) => `${s === "L" ? "左" : "右"}打者に弱い（OPS ${v}、${s === "L" ? "右" : "左"}打者には ${w}）` } },
     season: { all: "2年分", 2025: "2025年", 2024: "2024年" }, det_h: "くわしいデータ（MLBレギュラーシーズン）",
     z_h: { bat: "コース別", pit: "コース別" }, z_m: { avg: { bat: "打率", pit: "打たれた打率" }, miss: { bat: "空振り", pit: "取った空振り" }, n: { bat: "来た球", pit: "投げた球" } }, z_ab: (h, ab) => `${ab}打数${h}安打`, z_sw: (m, s) => `${s}回中${m}`, z_n: n => `${n}球`,
@@ -104,12 +111,19 @@ const TXT = {
     w_h: "In the tournament", m_h: "MLB before the tournament (2024 and 2025 together)", w_no: "On the announced roster, but did not play in the tournament.", m_no: "No MLB games in 2024 or 2025, so there is no MLB data.", m_no_role: { bat: "MLB batting data is not included.", pit: "MLB pitching data is not included." },
     w_bat: (g, ab, h, hr, rbi) => `${h} for ${ab} in ${g} game${g === 1 ? "" : "s"}${hr ? `, ${hr} HR` : ""}${rbi ? `, ${rbi} RBI` : ""}`, w_pit: (g, ip, er, k) => `${g} game${g === 1 ? "" : "s"}, ${ip} innings, ${er} earned run${er === 1 ? "" : "s"}, ${k} strikeout${k === 1 ? "" : "s"}`,
     few: "The tournament is short: a few at-bats change these numbers a lot, so they do not measure ability.", st: { avg: "AVG", obp: "OBP", slg: "SLG", ops: "OPS", hr: "HR", kp: "Strikeout rate", bp: "Walk rate", pa: "PA", era: "ERA", whip: "WHIP", ip: "Innings", bf: "Batters faced" }, mlbavg: v => `MLB average ${v}`,
+    why: {
+      h: "How was this game decided?", tug: "One ball is one run. The framed inning decided the game.", who: "Whose at-bats brought the runs?", whoN: "One ball is one run batted in. Runs that came from errors and the like count for nobody.", zero: "No run batted in.",
+      say: (t, w, early) => `${t} ${{ first: "took the lead", ahead: "went ahead", turn: "came from behind" }[w.k]} with ${w.n} run${w.n > 1 ? "s" : ""} in the ${w.s ? "bottom" : "top"} of inning ${w.i + 1}${w.walk && !early ? ", and that ended the game." : " and was never caught again."}`,
+      got: "Runs scored (one ball each)", lost: "Runs allowed",
+      key: { bat: [["g", "Home run"], ["f", "Other hit"], ["", "At-bat without a hit"]], pit: [["g", "Out by strikeout"], ["f", "Other out"]] },
+      hits: "Share of hits", cell: (h, n) => `${h} in ${n}`, side: { L: "Left-handers", R: "Right-handers" }, miss: (v, a, k, n) => `${v} (average ${a}), ${k} of ${n}`, np: " A hatched inning was not played.", early: n => ` The game was stopped after ${n} innings because of the large lead, as the rules say.`, slg: (v, a) => `${v} (average ${a})`, tick: "The bar is this player, the upright line the average. ",
+    },
     pt_h: "Strengths and weaknesses (from MLB)", good: { bat: "Strong", pit: "Strong" }, bad: { bat: "Weak", pit: "Weak" }, pt_none: "Nothing is clearly different from the average.", pt_n: { bat: n => `The average is that of the ${n} batters on this site. Only differences unlikely to be chance are listed.`, pit: n => `The average is that of the ${n} pitchers on this site. Only differences unlikely to be chance are listed.` },
     cells: ["Up and in", "Up, middle", "Up and away", "Inside, belt high", "Heart of the zone", "Outside, belt high", "Down and in", "Down, middle", "Down and away"],
     pt: {
-      bat: { miss: (l, g) => ptEn(l, `${g ? "misses it rarely" : "misses it often"}`, "share of swings"), slg: (l, g) => ptEn(l, `${g ? "hits it hard" : "does not hit it"}`, "SLG"),
+      bat: { miss: (l, g) => ptEn(l, `${g ? "misses it rarely" : "misses it often"}`, "share of swings"), slg: (l, g) => ptEn(l, `${g ? "hits it hard" : "does not hit it"}`, "SLG = bases per at-bat"),
         cell: (c, g, v, a, h, ab) => `${c}: ${g ? "hits well" : "does not hit"} (${v}, ${h} for ${ab}, average ${a})`, side: (s, v, w) => `Weaker against ${s === "L" ? "left" : "right"}-handers (OPS ${v}, ${w} against ${s === "L" ? "right" : "left"}-handers)` },
-      pit: { miss: (l, g) => ptEn(l, `${g ? "gets many misses" : "gets few misses"}`, "share of swings"), slg: (l, g) => ptEn(l, `${g ? "is not hit hard" : "is hit hard"}`, "SLG"),
+      pit: { miss: (l, g) => ptEn(l, `${g ? "gets many misses" : "gets few misses"}`, "share of swings"), slg: (l, g) => ptEn(l, `${g ? "is not hit hard" : "is hit hard"}`, "SLG = bases per at-bat"),
         cell: (c, g, v, a, h, ab) => `${c}: ${g ? "is not hit" : "is hit"} (${v}, ${h} for ${ab}, average ${a})`, side: (s, v, w) => `Weaker against ${s === "L" ? "left" : "right"}-handed batters (OPS ${v}, ${w} against ${s === "L" ? "right" : "left"}-handed)` } },
     season: { all: "Both years", 2025: "2025", 2024: "2024" }, det_h: "Details (MLB regular season)",
     z_h: { bat: "By location", pit: "By location" }, z_m: { avg: { bat: "AVG", pit: "AVG allowed" }, miss: { bat: "Misses", pit: "Misses" }, n: { bat: "Pitches seen", pit: "Pitches thrown" } }, z_ab: (h, ab) => `${h} for ${ab}`, z_sw: (m, s) => `${m} of ${s}`, z_n: n => `${n}`,

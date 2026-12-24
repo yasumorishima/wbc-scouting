@@ -35,7 +35,7 @@ const line = (cols, vals) => Object.fromEntries(cols.map((c, i) => [c, vals[i]])
 // ---------- tournament ----------
 function gameRow(g, t) {
   const x = X(), a = t || g.away, o = L.other(g, a), s = L.own(g, a), w = L.won(g, a);
-  return `<a class="gm" href="#game/${g.pk}"><span class="muted">${esc(day(g))}${t ? ` <span class="nw">${esc(x.round[g.round])}</span>` : ""}</span><span>${t ? `<b class="${w ? "w" : "l"}">${esc(w ? x.win : x.lose)}</b> <span class="nb">${ft(o)}</span>` : `<span class="nb">${flag(a)}${w ? `<b>${esc(tn(a))}</b>` : esc(tn(a))}</span> <i class="vs">–</i> <span class="nb">${flag(o)}${w ? esc(tn(o)) : `<b>${esc(tn(o))}</b>`}</span>`}${g.early ? ` <small class="muted">${esc(x.early)}</small>` : ""}</span><strong>${s[0]}–${s[1]}</strong></a>`;
+  return `<a class="gm${t ? " by" : ""}" href="#game/${g.pk}"><span class="muted">${esc(day(g))}${t ? ` <span class="nw">${esc(x.round[g.round])}</span>` : ""}</span><span>${t ? `<b class="${w ? "w" : "l"}">${esc(w ? x.win : x.lose)}</b> <span class="nb">${ft(o)}</span>` : `<span class="nb">${flag(a)}${w ? `<b>${esc(tn(a))}</b>` : esc(tn(a))}</span> <i class="vs">–</i> <span class="nb">${flag(o)}${w ? esc(tn(o)) : `<b>${esc(tn(o))}</b>`}</span>`}${g.early ? ` <small class="muted">${esc(x.early)}</small>` : ""}</span>${t ? `<span class="rd"><span class="bl r">${dots(s[1], "a")}</span><span class="bl">${dots(s[0], "g")}</span></span>` : ""}<strong>${s[0]}–${s[1]}</strong></a>`;
 }
 const tie = g => `<a class="tie" href="#game/${g.pk}">${[g.away, g.home].map((t, i) => `<span class="${L.won(g, t) ? "won" : ""}">${ft(t)}<strong>${g.score[i]}</strong></span>`).join("")}</a>`;
 const wall = () => `<div class="wall">${Object.keys(D.teams).map(t => ({ t, k: ["win", "second", "sf", "qf", "pool"].indexOf(L.finish(D.games, t)) })).sort((a, b) => (b.t === "JPN" && ja()) - (a.t === "JPN" && ja()) || a.k - b.k || (a.t < b.t ? -1 : 1)).map(({ t }) => `<a href="#team/${t}">${flag(t)}<b>${esc(tn(t))}</b><small>${esc(X().fin[L.finish(D.games, t)])}</small></a>`).join("")}</div>`;
@@ -74,11 +74,30 @@ function pageTeam(h, t) {
   const x = X(), ps = D.players.filter(p => p.t === t), rec = L.record(D.games, t), bat = ps.filter(p => p.w.bat && p.w.bat.PA).sort((a, b) => b.w.bat.PA - a.w.bat.PA || a.id - b.id), pit = ps.filter(p => p.w.pit).sort((a, b) => b.w.pit.outs - a.w.pit.outs || a.id - b.id), abs = ps.filter(p => !p.w.bat && !p.w.pit);
   const best = (l, k) => [...l].sort((a, b) => k(b) - k(a) || a.id - b.id).slice(0, 4), hot = [...best(bat, p => p.w.bat.HR * 3 + p.w.bat.H + p.w.bat.RBI).map(p => [p, "bat"]), ...best(pit, p => p.w.pit.K + p.w.pit.outs / 3).map(p => [p, "pit"])];
   h.innerHTML = `<p class="small">${link("#teams", `← ${x.t_h}`)}</p><h1 class="tt">${flag(t)}${esc(tn(t))}</h1><p class="lead">${esc(x.fin[L.finish(D.games, t)])}（${esc(x.wl(...rec))}）</p>`.replace(/（(.*?)）<\/p>$/, ja() ? "（$1）</p>" : " ($1)</p>") + `
-    <section><h2>${esc(x.tg_h)}</h2><div class="card">${L.games(D.games, t).map(g => gameRow(g, t)).join("")}</div></section>
-    <section><h2>${esc(x.t_star)}</h2><div class="faces">${hot.map(([p, r]) => { const l = p.w[r]; return `<a href="${pHref(p)}?r=${r}"><small>${esc(x.role[r])}</small><b>${esc(pn(p))}</b><span>${esc(r === "bat" ? x.say_bat(l.G, l.H, l.HR, l.RBI) : x.say_pit(l.G, ip(l.outs), l.K, l.R))}</span><em>${esc(x.p_go)} ▶</em></a>`; }).join("")}</div></section>
+    <section><h2>${esc(x.tg_h)}</h2><p class="bkey small">${[["a", x.why.lost], ["g", x.why.got]].map(([c, t]) => `<span><i class="${c}"></i>${esc(t)}</span>`).join("")}</p><div class="card">${L.games(D.games, t).map(g => gameRow(g, t)).join("")}</div></section>
+    <section><h2>${esc(x.t_star)}</h2>${["bat", "pit"].map(r => ballKey(r, x.role[r])).join("")}<div class="faces">${hot.map(([p, r]) => { const l = p.w[r]; return `<a href="${pHref(p)}?r=${r}"><small>${esc(x.role[r])}</small><b>${esc(pn(p))}</b><span>${esc(r === "bat" ? x.say_bat(l.G, l.H, l.HR, l.RBI) : x.say_pit(l.G, ip(l.outs), l.K, l.R))}</span>${balls(r, l)}<em>${esc(x.p_go)} ▶</em></a>`; }).join("")}</div></section>
     <details class="more"><summary>${esc(x.t_all)}</summary><section><h2>${esc(x.bat_h)}</h2><p class="muted small">${esc(x.tm_mark)} <i class="mk"></i></p>${table(Object.values(x.bc), bat.map(p => batRow(p, p.w.bat)))}</section>
     <section><h2>${esc(x.pit_h)}</h2>${table(Object.values(x.pc), pit.map(p => pitRow(p, p.w.pit)))}</section></details>
     ${abs.length ? `<section><h2>${esc(x.abs_h)}</h2><p class="names">${abs.map(nm).join(ja() ? "、" : ", ")}</p><p class="muted small">${esc(x.abs_t)}</p></section>` : ""}`;
+}
+
+// ---------- grounds: how a game was decided, what a line consists of ----------
+const dots = (n, c) => `<i class="${c}"></i>`.repeat(n);
+/* One ball for each at-bat (or each out of a pitcher). */
+const balls = (r, l) => (r === "bat" ? `<span class="bl">${dots(l.HR, "g")}${dots(l.H - l.HR, "f")}${dots(l.AB - l.H, "")}</span>` : `<span class="bl">${dots(l.K, "g")}${dots(l.outs - l.K, "f")}</span>`);
+const ballKey = (r, name) => `<p class="bkey small">${name ? `<b>${esc(name)}</b>` : ""}${X().why.key[r].map(([c, t]) => `<span><i class="${c}"></i>${esc(t)}</span>`).join("")}</p>`;
+function decided(g, lines) {
+  const z = X().why, w = L.decided(g), side = [g.away, g.home], inns = g.innings.filter(q => q[0] != null || q[1] != null), big = Math.max(...inns.flat().map(v => v || 0)), n = inns.length;
+  const tug = side.map((t, s) => `<div class="tr${L.won(g, t) ? " won" : ""}"><b>${flag(t)}</b>${inns.map((q, i) => `<span class="${q[s] == null ? "np" : w && w.i === i && w.s === s ? "on" : ""}">${q[s] ? dots(q[s], L.won(g, t) ? "g" : "f") : q[s] === 0 ? "<small>0</small>" : ""}</span>`).join("")}</div>`).join("");
+  const who = side.map((t, s) => { const l = lines.filter(q => q[2] === s && q[5]).map(q => [q[1], line(D.bat_cols, q[5]).RBI]).filter(q => q[1]).sort((a, b) => b[1] - a[1] || a[0] - b[0]); return `<div><h3>${flag(t)}${esc(tn(t))}</h3>${l.length ? l.map(([i, n]) => `<p><a href="${pHref(BY[i])}">${esc(pn(BY[i]))}</a><span class="bl">${dots(n, L.won(g, t) ? "g" : "f")}</span></p>`).join("") : `<p class="muted">${esc(z.zero)}</p>`}</div>`; }).join("");
+  return `<section class="dec1"><h2>${esc(z.h)}</h2>${w ? `<p class="big">${esc(z.say(tn(side[w.s]), w, g.early))}</p>` : ""}<div class="card"><div class="tug" style="--n:${n};--d:${big > 4 ? 2 : 1}"><div class="tr hd"><b></b>${inns.map((_, i) => `<span>${i + 1}</span>`).join("")}</div>${tug}</div><p class="small ink2">${esc(z.tug)}${inns.some(q => q[0] == null || q[1] == null) ? esc(z.np) : ""}${g.early ? esc(z.early(n)) : ""}</p></div><h3>${esc(z.who)}</h3><div class="two rbi">${who}</div><p class="muted small">${esc(z.whoN)}</p></section>`;
+}
+/* A value next to the average, for the strong and weak points. */
+function barsOf(role, d, o, all) {
+  const z = X().why, bar = (n, v, a, max, t) => `<div class="cmp"><span>${esc(n)}</span><i><b style="width:${Math.min(100, 100 * v / max).toFixed(1)}%"></b>${a == null ? "" : `<u style="left:${Math.min(100, 100 * a / max).toFixed(1)}%"></u>`}</i><small>${esc(t)}</small></div>`;
+  if (o.k === "cell") return `<div class="cellp"><span class="z9" aria-hidden="true">${Array.from({ length: 9 }, (_, i) => `<i class="${i === o.c ? "on" : ""}"></i>`).join("")}</span>${bar(z.hits, o.h / o.ab, o.avg, .5, z.cell(o.h, o.ab))}</div>`;
+  if (o.k === "side") return ["L", "R"].map(s => bar(z.side[s], L.sideOps(d.side[s]), null, 1.3, r3(L.sideOps(d.side[s])))).join("");
+  return all.filter(q => q.k === o.k).map(q => bar(pitch(q.pt), q.v, q.avg, o.k === "miss" ? .6 : 1, o.k === "miss" ? z.miss(pct(q.v), pct(q.avg), Math.round(q.v * q.n), q.n) : z.slg(r3(q.v), r3(q.avg)))).join("");
 }
 
 // ---------- game ----------
@@ -91,6 +110,7 @@ async function pageGame(h, pk, q) {
   const head = side.map((t, i) => `<a href="#team/${t}" class="${L.won(g, t) ? "won" : ""}">${flag(t)}<b>${esc(tn(t))}</b><strong>${g.score[i]}</strong></a>`);
   h.innerHTML = `<h1 class="sr">${esc(x.g_h(tn(g.away), g.score[0], g.score[1], tn(g.home)))}</h1><div class="match">${head[0]}<span>–</span>${head[1]}</div><p class="ctr">${esc(`${day(g)} ${x.round[g.round]}${g.pool ? ` ${ja() ? "プール" : "Pool "}${g.pool}` : ""}`)} <span class="muted">${esc(ja() ? VENUES[g.venue] || g.venue : g.venue)}${g.early ? ` · ${esc(x.early)}` : ""}</span></p>
     <div class="play"><div class="stage" id="stage"><div class="view"></div></div><div class="side"><div class="hl"><div class="seg" id="which"><button type="button" data-v="run">${esc(x.gsc)}</button><button type="button" data-v="all">${esc(x.gall)}</button></div><button type="button" class="b" id="auto"></button></div><p class="muted small">${esc(x.g_n)}</p><ol class="scenes" id="scenes"></ol></div></div>
+    ${decided(g, lines)}
     <details class="more"><summary>${esc(x.g_more)}</summary>${ls}<p>${["W", "L", "S"].filter(k => g.dec[k]).map(k => `<span class="dec">${esc(x.g_dec[k])} ${link(pHref(BY[g.dec[k]]), pn(BY[g.dec[k]]))}</span>`).join(" ")}</p>${box(0)}${box(1)}</details>`;
   const my = TICK, d = await plays(pk); if (my !== TICK) return;
   const run = scoring(d.p), ask = q.p != null && d.p[q.p] ? Number(q.p) : null; let v = q.v === "all" || !run.length || (ask != null && !run.includes(ask)) ? "all" : "run", go = false, at = ask != null ? ask : run.length ? run[0] : 0, st = null;
@@ -202,13 +222,13 @@ async function pagePlayer(h, id, q) {
   const st = { r: roles.includes(q.r) ? q.r : roles[0], s: q.s, z: q.z, b: q.b };
   let open = !!(q.s || q.z || q.b);
   function draw() {
-    const r = st.r, w = p.w[r], a = m && m[r], pts = a ? a.all.points : [], hand = [r === "bat" && x.hand.b[p.b], x.hand.h[p.h]].filter(Boolean), list = g => { const l = pts.filter(o => o.good === g); return l.length ? `<div><h3 class="${g ? "good" : "hot"}">${esc((g ? x.good : x.bad)[r])}</h3><ul class="pts">${l.map(o => pointText(r, a.all, o, l)).filter(Boolean).map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>` : ""; };
+    const r = st.r, w = p.w[r], a = m && m[r], pts = a ? a.all.points : [], hand = [r === "bat" && x.hand.b[p.b], x.hand.h[p.h]].filter(Boolean), list = g => { const l = pts.filter(o => o.good === g); return l.length ? `<div><h3 class="${g ? "good" : "hot"}">${esc((g ? x.good : x.bad)[r])}</h3><ul class="pts${g ? "" : " wk"}">${l.map(o => [pointText(r, a.all, o, l), o]).filter(q => q[0]).map(([t, o]) => `<li>${esc(t)}${barsOf(r, a.all, o, l)}</li>`).join("")}</ul></div>` : ""; };
     const n = D.players.filter(o => o.m && o.m.includes(r)).length, played = p.w.bat || p.w.pit;
     h.innerHTML = `<p class="small">${link(`#team/${p.t}`, `← ${tn(p.t)}`)}</p><h1 class="tt">${flag(p.t)}${esc(pn(p))}</h1><p class="lead">${ja() && p.j ? `<span class="muted">${esc(p.n)}</span>　` : ""}${esc([...hand, p.club].filter(Boolean).join(ja() ? "・" : ", "))}</p>
       ${roles.length > 1 ? `<div class="seg" data-k="r">${roles.map(k => `<button type="button" data-v="${k}" class="${k === r ? "on" : ""}" aria-pressed="${k === r}">${esc(x.role[k])}</button>`).join("")}</div>` : ""}
-      <div class="card ans"><h2>${esc(x.w_h)}</h2><p class="big">${w && (r === "pit" || w.PA) ? esc(r === "bat" ? x.say_bat(w.G, w.H, w.HR, w.RBI) : x.say_pit(w.G, ip(w.outs), w.K, w.R)) : esc(played ? "–" : x.w_no)}</p></div>
+      <div class="card ans"><h2>${esc(x.w_h)}</h2><p class="big">${w && (r === "pit" || w.PA) ? esc(r === "bat" ? x.say_bat(w.G, w.H, w.HR, w.RBI) : x.say_pit(w.G, ip(w.outs), w.K, w.R)) : esc(played ? "–" : x.w_no)}</p>${w && (r === "pit" || w.PA) ? balls(r, w) + ballKey(r) : ""}</div>
       ${w && (r === "pit" || w.PA) ? `<section id="d3"><h2>${esc(x.d3[r])}</h2><p class="ink2" id="d3t"></p><div class="key pick" id="d3k"></div><div class="stage" id="stage"><div class="view"></div></div><p class="small ink2" id="d3n"></p></section>${log(r, p)}` : ""}
-      ${a ? `<section><h2>${esc(x.pt_h)}</h2><div class="card">${pts.length ? `<div class="${pts.some(o => o.good) && pts.some(o => !o.good) ? "two" : ""}">${list(true)}${list(false)}</div>` : `<p>${esc(x.pt_none)}</p>`}<p class="muted small gap">${esc(x.pt_n[r](n))}</p></div></section>` : ""}
+      ${a ? `<section><h2>${esc(x.pt_h)}</h2><div class="card">${pts.length ? `<div class="${pts.some(o => o.good) && pts.some(o => !o.good) ? "two" : ""}">${list(true)}${list(false)}</div>` : `<p>${esc(x.pt_none)}</p>`}<p class="muted small gap">${pts.length ? esc(x.why.tick) : ""}${esc(x.pt_n[r](n))}</p></div></section>` : ""}
       <details class="more" id="num"${open ? " open" : ""}><summary>${esc(x.num)}</summary><div class="two top2">${w && (r === "pit" || w.PA) ? `<div class="card"><h3>${esc(x.w_h)}</h3><p>${esc(r === "bat" ? x.w_bat(w.G, w.AB, w.H, w.HR, w.RBI) : x.w_pit(w.G, ip(w.outs), w.ER, w.K))}</p>${lineStats(r, w)}<p class="muted small gap">${esc(x.few)}</p></div>` : ""}<div class="card"><h3>${esc(x.m_h)}</h3>${a ? lineStats(r, a.all.line, true) : `<p>${esc(p.m ? x.m_no_role[r] : x.m_no)}</p>`}</div></div>${a ? `<section>${details(r, st, a)}</section>` : ""}</details>`;
     if ($("#num")) $("#num").addEventListener("toggle", e => { open = e.target.open; });
     if ($("#d3")) all3d(r, p).catch(e => { console.error(e); if ($("#d3")) $("#d3").remove(); });

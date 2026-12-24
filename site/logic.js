@@ -63,6 +63,16 @@ const WBC = (() => {
   const sorted = (role, ps, sort) => ps.filter(p => has(role, p))
     .sort((a, b) => key(role, sort, b) - key(role, sort, a) || ((b.w[role] || {}).PA || (b.w[role] || {}).outs || 0) - ((a.w[role] || {}).PA || (a.w[role] || {}).outs || 0) || a.id - b.id);
   const fold = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[\s・･.\-']/g, "");
-  return { obp, slg, avg, ops, era, whip, rate, sideOps, won, plays, other, own, games, record, finish, pool, LEADERS, FLOOR, top, SORTS, sorted, has, fold };
+  /* The half inning in which the winner took the lead it never gave back. k: first = first runs of the game for a lead, ahead = from level, turn = from behind. */
+  function decided(g) {
+    const w = g.score[0] > g.score[1] ? 0 : 1, r = [0, 0]; let d = null;
+    g.innings.forEach((q, i) => [0, 1].forEach(s => {
+      const n = q[s] || 0, was = r[w] - r[1 - w]; r[s] += n; const now = r[w] - r[1 - w];
+      if (s === w && was <= 0 && now > 0) d = { i, s, n, k: was < 0 ? "turn" : r[1 - w] ? "ahead" : "first", walk: s === 1 && i === g.innings.length - 1 && i >= 8 };
+      if (now <= 0) d = null;
+    }));
+    return d;
+  }
+  return { decided, obp, slg, avg, ops, era, whip, rate, sideOps, won, plays, other, own, games, record, finish, pool, LEADERS, FLOOR, top, SORTS, sorted, has, fold };
 })();
 if (typeof module !== "undefined") module.exports = WBC;
