@@ -1,0 +1,3 @@
+# Temporary (2026-12-25): overwrites the stale package list GitHub keeps for this path, which still has
+# pillow 13.0.0 (GHSA-rr9w-vmjp-9cg9). Deleted right after. The one entry is already used by site_build/.
+pandas==2.2.3
