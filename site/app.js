@@ -1,7 +1,7 @@
 /* WBC 2026: results, and the players' MLB data from before the tournament (static, GitHub Pages).
  * Data: data/site.json, data/g/<pk>.json (plays for the 3D view) and data/p/<id>.json, written by site_build/build.py.
  * 3D: replay.js (player) and scene.js (ballpark), loaded when a page needs them; play.js and story.js do the numbers and the words.
- * Address: #home, #teams, #team/<code>, #players/<bat|pit>?q=&team=&sort=, #player/<id>?s=&z=&b=, #game/<pk>?p=<plate appearance>&v=all, #how. */
+ * Address: #home, #teams, #team/<code>, #players/<bat|pit>?q=&team=&sort=, #player/<id>?s=&z=&b=, #game/<pk>?p=<plate appearance>&v=all, #stars, #rank, #how. */
 "use strict";
 const L = WBC, GH = "https://github.com/yasumorishima/wbc-scouting", { esc } = Charts;
 let D = null, LANG = "ja", SHOWN = 30, BY = {}, TICK = 0;
@@ -10,6 +10,7 @@ addEventListener("themechange", () => document.querySelectorAll('img[src^="shots
 const PAGES = {}, GAMES = {};
 try { if (localStorage.getItem("wbc_site_lang") === "en") LANG = "en"; } catch (e) { /* storage blocked */ }
 const X = () => TXT[LANG], $ = s => document.querySelector(s), ja = () => LANG === "ja", sp = () => (ja() ? "" : " ");
+const NEXT = '<svg class="nx" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>', PLAY = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>';
 const link = (h, t, c) => `<a href="${esc(h)}"${c ? ` class="${c}"` : ""}>${esc(t)}</a>`;
 const tn = t => D.teams[t][ja() ? "ja" : "en"], pn = p => (ja() && p.j) || p.n, pitch = k => (PITCHES[k] ? PITCHES[k][ja() ? 0 : 1] : ja() ? "その他" : "other");
 const r3 = v => (v == null ? "–" : v.toFixed(3).replace(/^0/, "")), r2 = v => (v == null ? "–" : v.toFixed(2)), pct = v => (v == null ? "–" : `${Math.round(100 * v)}%`), pct1 = v => (v == null ? "–" : `${(100 * v).toFixed(1)}%`);
@@ -37,26 +38,42 @@ function gameRow(g, t) {
   const x = X(), a = t || g.away, o = L.other(g, a), s = L.own(g, a), w = L.won(g, a);
   return `<a class="gm${t ? " by" : ""}" href="#game/${g.pk}"><span class="muted">${esc(day(g))}${t ? ` <span class="nw">${esc(x.round[g.round])}</span>` : ""}</span><span>${t ? `<b class="${w ? "w" : "l"}">${esc(w ? x.win : x.lose)}</b> <span class="nb">${ft(o)}</span>` : `<span class="nb">${flag(a)}${w ? `<b>${esc(tn(a))}</b>` : esc(tn(a))}</span> <i class="vs">–</i> <span class="nb">${flag(o)}${w ? esc(tn(o)) : `<b>${esc(tn(o))}</b>`}</span>`}${g.early ? ` <small class="muted">${esc(x.early)}</small>` : ""}</span>${t ? `<span class="rd"><span class="bl r">${dots(s[1], "a")}</span><span class="bl">${dots(s[0], "g")}</span></span>` : ""}<strong>${s[0]}–${s[1]}</strong></a>`;
 }
-const tie = g => `<a class="tie" href="#game/${g.pk}">${[g.away, g.home].map((t, i) => `<span class="${L.won(g, t) ? "won" : ""}">${ft(t)}<strong>${g.score[i]}</strong></span>`).join("")}</a>`;
-const wall = () => `<div class="wall">${Object.keys(D.teams).map(t => ({ t, k: ["win", "second", "sf", "qf", "pool"].indexOf(L.finish(D.games, t)) })).sort((a, b) => (b.t === "JPN" && ja()) - (a.t === "JPN" && ja()) || a.k - b.k || (a.t < b.t ? -1 : 1)).map(({ t }) => `<a href="#team/${t}">${flag(t)}<b>${esc(tn(t))}</b><small>${esc(X().fin[L.finish(D.games, t)])}</small></a>`).join("")}</div>`;
+/* One game of the knockout round, the winner on top. */
+const tie = g => `<a class="tie${L.plays(g, "JPN") ? " jp" : ""}" href="#game/${g.pk}">${[g.away, g.home].map((t, i) => [t, g.score[i]]).sort((a, b) => b[1] - a[1]).map(([t, n]) => `<span class="${L.won(g, t) ? "won" : ""}">${flag(t)}<span>${esc(tn(t))}</span><strong>${n}</strong></span>`).join("")}</a>`;
+const wall = line => `<div class="wall${line ? " line" : ""}">${Object.keys(D.teams).map(t => ({ t, k: ["win", "second", "sf", "qf", "pool"].indexOf(L.finish(D.games, t)) })).sort((a, b) => (b.t === "JPN" && ja()) - (a.t === "JPN" && ja()) || a.k - b.k || (a.t < b.t ? -1 : 1)).map(({ t }) => `<a href="#team/${t}">${flag(t)}<b>${esc(tn(t))}</b>${line ? "" : `<small>${esc(X().fin[L.finish(D.games, t)])}</small>`}</a>`).join("")}</div>`;
 const sceneHref = s => `#game/${s.pk}?p=${s.i}`;
+let ALLSC = false; // all ten plays opened: stays so when the reader comes back from one
 async function pageHome(h) {
-  const x = X(), k2 = ja() ? "ja" : "en", f = D.games.find(g => g.round === "final"), c = L.won(f, f.away) ? f.away : f.home, s = L.own(f, c), q = D.games.find(g => g.round === "qf" && L.plays(g, "JPN"));
-  const pr = L.record(D.games.filter(g => g.round === "pool"), "JPN"), js = L.own(q, "JPN"), hero = D.scenes[0], lead = k => L.top(D.players, k, 5), by = r => D.games.filter(g => g.round === r), semi = by("sf"), quarter = semi.flatMap(g => [g.away, g.home].map(t => by("qf").find(e => L.plays(e, t))));
-  h.innerHTML = `<section class="hero"><p class="kick">${esc(x.hero_k)}</p><h1>${esc(x.hero_t(tn(c), tn(L.other(f, c)), s[0], s[1]))}</h1><p class="lead">${esc(x.hero_p)}</p><div class="stage" id="stage"><div class="view"><img class="poster" src="${shotAt(`${hero.pk}-${hero.i}`)}" alt="${esc(hero[k2])}"></div></div><p class="acts">${link(`#game/${f.pk}`, x.hero_go, "b main")}</p></section>
-    <section><h2>${esc(x.sc_h)}</h2><p class="ink2">${esc(x.sc_t)}</p><div class="shots">${D.scenes.map(e => `<a href="${sceneHref(e)}"><span class="im"><img src="${shotAt(`${e.pk}-${e.i}`)}" alt="" loading="lazy" width="640" height="360"><i></i></span><b>${esc(e[k2])}</b><small>${esc(e[`${k2}2`])}</small></a>`).join("")}</div></section>
-    <section><h2>${esc(x.team_h)}</h2><p class="ink2">${esc(x.team_t)}</p>${wall()}<p class="ink2 gap">${esc(x.wbc)}</p></section>
-    <section class="two"><div class="card ans"><h2>${flag("JPN")}${esc(x.jp_h)}</h2><p class="big">${esc(x.fin[L.finish(D.games, "JPN")])}</p><p>${esc(x.jp_t(pr[0], pr[1], tn(L.other(q, "JPN")), js[0], js[1]))} ${esc(x.jp_s)}</p><p class="acts">${link(`#game/${q.pk}`, x.jp_v, "b main")}</p></div>
-      <div class="card"><h2>${esc(x.find_h)}</h2><label class="small ink2" for="find">${esc(x.find_t)}</label><input type="search" id="find" placeholder="${esc(x.find_ph)}" autocomplete="off"><ul class="lst" id="found"></ul></div></section>
-    <section><h2>${esc(x.br_h)}</h2><div class="tree"><div>${quarter.map(tie).join("")}</div><div>${semi.map(tie).join("")}</div><div>${tie(f)}<p class="champ">${flag(c)}<b>${esc(tn(c))}</b><small>${esc(x.fin.win)}</small></p></div></div></section>
-    <section><h2>${esc(x.star_h)}</h2><div class="two">${[["hr", "HR"], ["k", "K"]].map(([k, v]) => { const e = L.LEADERS.find(l => l.k === k), l = lead(e), m = l[0].w[e.role][v]; return `<div class="card"><h3>${esc(x.star[k])}</h3>${l.map(p => `<a class="rk" href="${pHref(p)}">${flag(p.t)}<span><b>${esc(pn(p))}</b><i><b style="width:${100 * p.w[e.role][v] / m}%"></b></i></span><strong>${p.w[e.role][v]}<small>${esc(x.u[k])}</small></strong></a>`).join("")}</div>`; }).join("")}</div>
-      <details><summary>${esc(x.rank_more)}</summary><div class="two">${L.LEADERS.filter(l => l.k === "ops" || l.k === "era").map(e => `<div><h3>${esc(x.lead[e.k](L.FLOOR))}</h3><ul class="lst">${lead(e).map(p => `<li><span>${link(pHref(p), pn(p))} <small class="muted">${esc(tn(p.t))}</small></span><strong>${e.k === "ops" ? r3(L.ops(p.w.bat)) : r2(L.era(p.w.pit))}</strong></li>`).join("")}</ul></div>`).join("")}</div><p class="muted small gap">${esc(x.ops_is)}</p></details></section>`;
+  const x = X(), k2 = ja() ? "ja" : "en", by = r => D.games.filter(g => g.round === r), f = by("final")[0], c = L.won(f, f.away) ? f.away : f.home, o = L.other(f, c), s = L.own(f, c), semi = by("sf");
+  const hero = D.scenes[0], hit = D.pas[D.first[D.games.indexOf(f)] + hero.i], how = L.decided(f).k; // the play that decided the final
+  const jg = L.games(D.games, "JPN"), q = jg.find(g => g.round === "qf"), foe = L.other(q, "JPN"), scenes = [...D.scenes].sort((a, b) => !!b.top - !!a.top), top = scenes.filter(e => e.top).length;
+  h.innerHTML = `<div class="home"><div><h1>${x.home_h(tn(c), tn(o), s[0], s[1], x.round[L.finish(D.games, "JPN")]).map(t => `<span>${esc(t)}</span>`).join(ja() ? "" : " ")}</h1><p class="ink2 sub">${esc(x.home_p(Object.keys(D.teams).length, D.games.length))}</p></div>
+    <div class="first"><section class="hero"><div class="stage" id="stage"><div class="view"><img class="poster" src="${shotAt(`${hero.pk}-${hero.i}`)}" alt="${esc(hero[k2])}"></div></div><p class="told"><b>${esc(x.home_s(short(hit[3]), hit[1], hit[2], EVENTS[hit[5]][ja() ? 0 : 1], how))}</b>${sp()}${esc(x.home_w(tn(c), tn(o), s[0], s[1]))}</p><p class="acts"><button type="button" class="b pri" id="hit">${PLAY}${esc(x.home_go)}</button>${link(`#game/${f.pk}`, x.hero_go, "b")}</p></section>
+      <section class="card jpg"><h2>${flag("JPN")}${esc(x.jp_h(jg.length))}</h2><p class="ink2">${esc(x.jp_t(L.record(by("pool"), "JPN")[0], tn(foe), ...L.lead(q, "JPN"), L.decided(q).i + 1))}</p><ol>${jg.map(g => { const t = L.other(g, "JPN"), w = L.won(g, "JPN"), n = L.own(g, "JPN"); return `<li><a href="#game/${g.pk}">${flag(t)}<span><small>${esc(x.round[g.round])}</small> ${esc(tn(t))}</span><span class="nw"><b class="${w ? "good" : "hot"}">${esc(w ? x.win : x.lose)}</b> <strong>${n[0]}-${n[1]}</strong></span>${NEXT}</a></li>`; }).join("")}</ol></section></div>
+    <section class="road"><h2>${esc(x.br_h)}</h2><div class="cup"><div><p class="rds"><span>${esc(x.round.qf)}</span><span>${esc(x.round.sf)}</span></p>${semi.map(g => `<div class="half"><div class="qs">${[g.away, g.home].sort((a, b) => L.won(g, b) - L.won(g, a)).map(t => tie(by("qf").find(e => L.plays(e, t)))).join("")}</div><i class="arm"></i>${tie(g)}</div>`).join("")}</div><div class="fin"><p>${esc(x.round.final)}</p>${tie(f)}</div></div></section>
+    <section class="best"><h2>${esc(x.sc_h)}</h2><p class="ink2">${esc(x.sc_t)}</p><div class="shots">${scenes.map((e, i) => `<a href="${sceneHref(e)}"${i < top || ALLSC ? "" : " hidden"}><span class="im"><img src="${shotAt(`${e.pk}-${e.i}`)}" alt="" loading="lazy" width="640" height="360"><i></i></span><b>${esc(e[k2])}</b><small>${esc(e[`${k2}2`])}</small></a>`).join("")}</div>${ALLSC ? "" : `<p class="acts"><button type="button" class="b" id="allsc">${esc(x.sc_all(scenes.length))}</button></p>`}</section>
+    <div class="ways">${[["stars", x.star_h], ["rank", x.rank_h]].map(([k, t]) => `<a href="#${k}">${esc(t)}${NEXT}</a>`).join("")}</div>
+    <section><h2>${esc(x.team_h)}</h2>${wall(true)}<p class="ink2 gap">${esc(x.wbc)}</p></section>
+    <section class="card"><h2>${esc(x.find_h)}</h2><label class="small ink2" for="find">${esc(x.find_t)}</label><input type="search" id="find" placeholder="${esc(x.find_ph)}" autocomplete="off"><ul class="lst" id="found"></ul></section></div>`;
+  let st = null, want = false; const move = () => { if (!st) { want = true; return; } st.show(hero.i); if (innerWidth < 1000) $("#stage").scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  $("#hit").addEventListener("click", move);
+  if ($("#allsc")) $("#allsc").addEventListener("click", e => { ALLSC = true; const a = h.querySelectorAll(".shots a"); a.forEach(b => { b.hidden = false; }); e.target.parentElement.remove(); a[top].focus({ preventScroll: true }); });
   const inp = $("#find"), out = $("#found");
   inp.addEventListener("input", () => {
     const k = L.fold(inp.value), hit = k ? D.players.filter(p => L.fold(p.n).includes(k) || L.fold(p.j).includes(k)).sort((a, b) => !!b.m - !!a.m || a.id - b.id).slice(0, 6) : [];
     out.innerHTML = !k ? "" : hit.length ? hit.map(p => `<li><span>${flag(p.t)}${link(pHref(p), pn(p))}</span><small class="muted">${esc(tn(p.t))}</small></li>`).join("") : `<li>${esc(x.find_0)}</li>`;
   });
-  const d = await plays(f.pk); await stage($("#stage"), f, { at: hero.i, list: scoring(d.p), play: false, poster: shotAt(`${hero.pk}-${hero.i}`) });
+  const d = await plays(f.pk); st = await stage($("#stage"), f, { at: hero.i, list: scoring(d.p), play: false, poster: shotAt(`${hero.pk}-${hero.i}`) });
+  if (st && want) move();
+}
+const lead = k => L.top(D.players, k, 5), away = (h, t) => `<p class="acts gap">${link(h, t, "b")}</p>`;
+function pageStars(h) {
+  const x = X();
+  h.innerHTML = `<p class="small">${link("#home", `← ${x.nav.home}`)}</p><h1>${esc(x.star_h)}</h1><section class="two">${[["hr", "HR"], ["k", "K"]].map(([k, v]) => { const e = L.LEADERS.find(l => l.k === k), l = lead(e), m = l[0].w[e.role][v]; return `<div class="card"><h2>${esc(x.star[k])}</h2>${l.map(p => `<a class="rk" href="${pHref(p)}">${flag(p.t)}<span><b>${esc(pn(p))}</b><i><b style="width:${100 * p.w[e.role][v] / m}%"></b></i></span><strong>${p.w[e.role][v]}<small>${esc(x.u[k])}</small></strong></a>`).join("")}</div>`; }).join("")}</section>${away("#rank", x.rank_h)}`;
+}
+function pageRank(h) {
+  const x = X();
+  h.innerHTML = `<p class="small">${link("#home", `← ${x.nav.home}`)}</p><h1>${esc(x.rank_h)}</h1><p class="lead">${esc(x.ops_is)}</p><section class="two">${L.LEADERS.filter(l => l.k === "ops" || l.k === "era").map(e => `<div class="card"><h2>${esc(x.lead[e.k](L.FLOOR))}</h2><ul class="lst">${lead(e).map(p => `<li><span>${flag(p.t)}${link(pHref(p), pn(p))} <small class="muted">${esc(tn(p.t))}</small></span><strong>${e.k === "ops" ? r3(L.ops(p.w.bat)) : r2(L.era(p.w.pit))}</strong></li>`).join("")}</ul>${away(`#players/${e.role}`, x.rank_l[e.role])}</div>`).join("")}</section>${away("#stars", x.star_h)}`;
 }
 const scoring = ps => ps.map((p, i) => i).filter(i => Play.runsIn(ps[i]));
 const pools = row => `<div class="two">${Object.keys(D.venues).map(id => `<div class="card"><h3>${esc(X().pool(id, D.venues[id][ja() ? 0 : 1]))}</h3><ul class="lst">${L.pool(D.teams, D.games, id).map(r => `<li>${row(r)}</li>`).join("")}</ul></div>`).join("")}</div>`;
@@ -250,19 +267,19 @@ function pageHow(h) {
     <details class="more"><summary>${esc(x.how_d)}</summary>${x.how.map(([a, b]) => `<section><h2>${esc(a)}</h2><p>${esc(b)}</p></section>`).join("")}</details><section><h2>${esc(x.how_src)}</h2><p>${esc(x.how_src_t)}</p><p>${esc(x.lib)}</p><p>${link(GH, x.src)}</p></section>`;
 }
 function nothing(h) { h.innerHTML = `<h1>${esc(X().nf)}</h1><p>${link("#home", X().nf_go)}</p>`; }
-const ROUTES = { home: pageHome, teams: pageTeams, team: pageTeam, players: pagePlayers, player: pagePlayer, game: pageGame, how: pageHow };
-const TAB = { team: "teams", player: "players", game: "home" };
+const ROUTES = { home: pageHome, stars: pageStars, rank: pageRank, teams: pageTeams, team: pageTeam, players: pagePlayers, player: pagePlayer, game: pageGame, how: pageHow };
+const TAB = { team: "teams", player: "players", game: "home", stars: "home", rank: "home" };
 async function route(keep) {
   const x = X(), [path, qs] = (location.hash.slice(1) || "home").split("?"), [page, arg] = path.split("/"), q = Object.fromEntries(new URLSearchParams(qs || "")), h = $("#app");
-  document.documentElement.lang = LANG; document.title = x.title; $("#title").textContent = x.title; $("#footer").textContent = x.foot;
+  document.documentElement.lang = LANG; document.title = x.title; $("#footer").textContent = x.foot;
   $("#nav").innerHTML = Object.keys(x.nav).map(k => `<a href="#${k}" class="${k === (TAB[page] || page) ? "on" : ""}"${k === (TAB[page] || page) ? ' aria-current="page"' : ""}>${esc(x.nav[k])}</a>`).join("");
-  document.querySelectorAll(".lang button").forEach(b => { b.classList.toggle("on", b.dataset.lang === LANG); b.setAttribute("aria-pressed", b.dataset.lang === LANG); });
+  document.querySelectorAll(".lang button").forEach(b => { b.classList.toggle("on", b.dataset.lang === LANG); }); // only the other language shows
   TICK++; SHOW++; if (CLOSE) CLOSE();
   if (!keep) SHOWN = 30;
   try { await (ROUTES[page] || nothing)(h, arg, q); if (page === "team" && D.teams[arg]) document.title = `${tn(arg)} | ${x.title}`; } catch (e) { console.error(e); h.innerHTML = `<p class="alert">${esc(x.err)}</p>`; }
   if (!keep) scrollTo(0, 0);
 }
-document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; try { localStorage.setItem("wbc_site_lang", LANG); } catch (e) { /* storage blocked */ } if (D) route(true); }));
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { LANG = b.dataset.lang; try { localStorage.setItem("wbc_site_lang", LANG); } catch (e) { /* storage blocked */ } if (D) { route(true); $(".lang button:not(.on)").focus(); } }));
 addEventListener("hashchange", () => { if (D) route(); });
 (async () => {
   $("#app").innerHTML = `<p>${esc(X().load)}</p>`;

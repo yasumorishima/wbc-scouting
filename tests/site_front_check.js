@@ -9,6 +9,11 @@ const OFF = JSON.parse(fs.readFileSync(path.join(root, "..", "data", "mlb_offici
 assert.deepStrictEqual(["VEN", "USA", "ITA", "DOM", "JPN", "KOR", "CUB"].map(t => L.finish(D.games, t)), ["win", "second", "sf", "sf", "qf", "qf", "pool"]);
 assert.deepStrictEqual(L.record(D.games, "JPN"), [4, 1]);
 for (const id of "ABCD") { const p = L.pool(D.teams, D.games, id); assert.strictEqual(p.length, 5); assert.deepStrictEqual(p.map(r => r.up), [true, true, false, false, false], id); assert.strictEqual(p.reduce((a, r) => a + r.rec[0], 0), 10); }
+// what the first page says: the hit that decided the final, Japan's lead and where it was lost, three plays shown first
+const fin = D.games.findIndex(g => g.round === "final"), hit = D.pas[D.pas.findIndex(a => a[0] === fin) + D.scenes[0].i], dec = L.decided(D.games[fin]), qf = D.games.find(g => g.round === "qf" && L.plays(g, "JPN"));
+assert.strictEqual(D.scenes[0].pk, D.games[fin].pk); assert.deepStrictEqual([dec.i + 1, dec.s, dec.k], [9, 0, "ahead"]); assert.deepStrictEqual([hit[1], hit[2], hit[5], hit[6]], [9, 0, "double", 1]); assert(by[hit[3]].j.includes("スアレス"));
+assert.deepStrictEqual(L.lead(qf, "JPN"), [5, 2]); assert.deepStrictEqual([L.decided(qf).i + 1, L.decided(qf).k], [6, "turn"]); assert.deepStrictEqual(L.record(D.games.filter(g => g.round === "pool"), "JPN"), [4, 0]); assert.strictEqual(L.lead({ away: "A", home: "B", innings: [[1, 0], [0, 0]] }, "B"), null);
+assert.deepStrictEqual([D.scenes.length, D.scenes.filter(e => e.top).length], [10, 3]);
 // numbers against the official ones
 const o = by[660271].l.bat; assert.strictEqual(L.avg({ H: 172, AB: 611 }).toFixed(3), "0.282");
 assert.strictEqual(L.ops(OFF["660271"]["2025"]).toFixed(3), "1.014"); assert(o.HR === 109);
