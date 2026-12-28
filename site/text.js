@@ -16,12 +16,15 @@ const VENUES = { "Tokyo Dome": "東京ドーム", "Hiram Bithorn Stadium": "ヒ�
 /* One strong / weak point; several pitches with the same finding share a line. l = [pitch, value, average] */
 const ptJa = (l, say, unit) => (l.length < 2 ? `${l[0][0]}：${say}（${unit} ${l[0][1]}、平均 ${l[0][2]}）` : `${say}球種（${unit}）`);
 const ptEn = (l, say, unit) => (l.length < 2 ? `${l[0][0]}: ${say} (${unit} ${l[0][1]}, average ${l[0][2]})` : `${say[0].toUpperCase()}${say.slice(1)} (${unit})`);
+/* 1st, 2nd ... of an inning. */
+const nth = n => `${n}${n > 3 ? "th" : ["", "st", "nd", "rd"][n]}`;
 const TXT = {
   ja: {
     title: "WBC 2026 を3Dで見る", desc: "2026年WBCの全47試合を3Dで。国と選手から選べます", nav: { home: "ホーム", teams: "国", players: "選手", how: "はじめての方へ" },
     v: { ja: true, play: "再生", pause: "一時停止", prev: "前の場面", next: "次の場面", seek: "場面の中の位置", slow: "スロー", allp: "1球目から", cam: "見る場所", c_auto: "おまかせ", c_bat: "バッターの目", c_cat: "キャッチャーの目", c_top: "真上", c_side: "横から", zin: "近づく", zout: "離れる", bat: "打者", pit: "投手", run: "走者", b: "ボール", s: "ストライク", o: "アウト", no3d: "この端末では3Dを表示できないため、図で示しています。", pos: ["", "ピッチャー", "キャッチャー", "ファースト", "セカンド", "サード", "ショート", "レフト", "センター", "ライト"] },
-    hero_k: "2026年3月　野球の世界一決定戦 WBC", hero_t: (t, o, a, b) => `${t}が世界一に。決勝は${o}に${a}対${b}`, hero_p: "その瞬間を3Dで。▶を押すと、優勝を決めた一打が動きます。", hero_go: "決勝を最初から見る", wbc: "WBCは、国の代表どうしが戦う大会です。20の国と地域が47試合を戦いました。このサイトでは、そのすべての打席を3Dで見られます。",
-    sc_h: "見てほしい10の場面", sc_t: "選ぶと、その場面が3Dで動きます。野球を知らなくても、何が起きたか字幕で分かります。", team_h: "国から選ぶ", team_t: "旗を押すと、その国の試合と選手が出ます。", jp_s: "一時は5対2とリードしましたが、6回に逆転されました。", jp_v: "この試合を3Dで見る", star_h: "大会のヒーロー", star: { hr: "ホームランをたくさん打った選手", k: "三振をたくさん取った投手" }, u: { hr: "本", k: "個" }, rank_more: "くわしい順位（OPS・防御率）",
+    home_h: (c, o, a, b, r) => [`優勝は${c}。`, `日本は${r}まで。`], home_p: (t, g) => `2026年3月、野球の世界一決定戦。${t}の国と地域、${g}試合の記録です。`,
+    home_s: (n, i, b, e, k) => `${i}回${b ? "裏" : "表"}、${n}の${e}で${{ first: "先制", ahead: "勝ち越し", turn: "逆転" }[k]}。`, home_w: (c, o, a, b) => `${c}が${a}対${b}で${o}に勝ちました。`, home_go: "この一打を動かす", hero_go: "決勝を最初から見る", wbc: "WBCは、国の代表どうしが戦う大会です。20の国と地域が47試合を戦いました。このサイトでは、そのすべての打席を3Dで見られます。",
+    sc_h: "名場面を3Dで見る", sc_all: n => `${n}場面ぜんぶを見る`, sc_t: "選ぶと、その場面が3Dで動きます。野球を知らなくても、何が起きたか字幕で分かります。", team_h: "国ごとに見る", team_t: "旗を押すと、その国の試合と選手が出ます。", star_h: "大会のヒーロー", star: { hr: "ホームランをたくさん打った選手", k: "三振をたくさん取った投手" }, u: { hr: "本", k: "個" }, rank_h: "くわしい順位", rank_l: { bat: "打者を全員見る", pit: "投手を全員見る" },
     p_go: "3Dで見る", gsc: "点が入った場面", gall: "全部の打席", g_auto: "点が入った場面を続けて見る", g_auto_n: n => `全${n}場面`, g_stop: "続けて見るのをやめる", g_n: "場面を選ぶと3Dで動きます。画面をなぞると、見る向きが変わります。", g_more: "数字で見る（回ごとの点・全選手の成績）", g_no: "点が入らなかった試合です。", now: "再生中",
     tg_all: n => `全${n}試合（新しい順）`, t_star: "活躍した選手", t_all: "全選手の成績を数字で見る", pl_k: { HR: "ホームラン", H: "ヒット", PA: "打席", K: "取った三振", IP: "投げた回", ERA: "防御率", OPS: "OPS", MOPS: "MLBのOPS", MERA: "MLBの防御率" },
     d3: { bat: "大会で打った球を3Dで", pit: "大会で投げた球を3Dで" }, d3_t: { bat: n => `試合の中で前に飛んだ${n}本の打球です。黄色がホームラン、青がヒット、灰色がアウトなどです。`, pit: n => `全${n}球の通り道です。色は球の種類。名前を押すと、その球だけになります。` }, d3_k: { h: "ホームラン", s: "ヒット", o: "アウトなど" }, d3_all: "全部", num: "成績をくわしく見る（数字と図）", say_bat: (g, h, hr, rbi) => `${g}試合で${h ? `ヒット${h}本` : "ヒットなし"}${hr ? `、うちホームラン${hr}本` : ""}${rbi ? `。${rbi}点をたたき出しました` : ""}`, say_pit: (g, ip, k, r) => `${g}試合で${ip}を投げ、三振${k}個、取られた点は${r}`, mph: v => `平均 時速${v}km`,
@@ -31,8 +34,8 @@ const TXT = {
 
     fin: { win: "優勝", second: "準優勝", sf: "準決勝で敗退", qf: "準々決勝で敗退", pool: "1次ラウンドで敗退" },
     round: { pool: "1次ラウンド", qf: "準々決勝", sf: "準決勝", final: "決勝" },
-    jp_h: "日本", jp_t: (w, l, o, a, b) => `1次ラウンドは${w}勝${l}敗。準々決勝で${o}に${a}-${b}で敗れました。`,
-    find_h: "選手を探す", find_t: "名前を入れると候補が出ます。", find_ph: "大谷、ジャッジ、Skenes など", find_0: "見つかりません。別の書き方で試してください。", br_h: "決勝トーナメント",
+    jp_h: n => `日本の${n}試合`, jp_t: (w, o, a, b, i) => `${w}連勝のあと、${o}に一時${a}対${b}とリードしてから、${i}回に逆転されました。`,
+    find_h: "選手を探す", find_t: "名前を入れると候補が出ます。", find_ph: "大谷、ジャッジ、Skenes など", find_0: "見つかりません。別の書き方で試してください。", br_h: "決勝までの道",
     pools_h: "1次ラウンド", pool: (p, v) => `プール${p}（${v}）`, up: "準々決勝へ", wl: (w, l) => `${w}勝${l}敗`, lead_h: "大会で目立った選手",
     lead: { hr: "ホームラン", ops: f => `OPS（${f.pa}打席以上）`, k: "奪三振", era: f => `防御率（${f.outs / 3}回以上）` }, ops_is: "OPSは打者の総合力を表す数字で、高いほどよく打っています（出塁率＋長打率。MLBの平均はおよそ.72）。防御率は、投手が9回投げたら何点取られるかで、低いほどよい数字です。",
     t_h: "国を選ぶ", t_lead: "国を押すと、試合結果と全選手の成績が出ます。", t_m: n => (n ? `MLBデータあり ${n}人` : "MLBデータなし"),
@@ -84,8 +87,9 @@ const TXT = {
   en: {
     title: "WBC 2026 in 3D", desc: "All 47 games of the 2026 World Baseball Classic in 3D, by country and player", nav: { home: "Home", teams: "Teams", players: "Players", how: "New here?" },
     v: { ja: false, play: "Play", pause: "Pause", prev: "Previous play", next: "Next play", seek: "Position in the play", slow: "Slow", allp: "From pitch 1", cam: "View", c_auto: "Auto", c_bat: "Batter's eye", c_cat: "Catcher's eye", c_top: "From above", c_side: "From the side", zin: "Closer", zout: "Farther", bat: "Batter", pit: "Pitcher", run: "Runner", b: "Balls", s: "Strikes", o: "Outs", no3d: "This device cannot show 3D, so the play is drawn as a figure.", pos: ["", "Pitcher", "Catcher", "First base", "Second base", "Third base", "Shortstop", "Left field", "Center field", "Right field"] },
-    hero_k: "March 2026, the World Baseball Classic", hero_t: (t, o, a, b) => `${t} are world champions, ${a}-${b} over ${o}`, hero_p: "See it in 3D: press ▶ for the hit that won the title.", hero_go: "Watch the final", wbc: "The WBC is played by national teams: 20 teams, 47 games. Every plate appearance of the tournament can be watched here in 3D.",
-    sc_h: "Ten plays to watch", sc_t: "Choose one and it plays in 3D. Captions tell what happens, even if you do not know baseball.", team_h: "Choose a country", team_t: "Open a flag for its games and players.", jp_s: "Japan led 5-2, but Venezuela turned it around in the 6th inning.", jp_v: "Watch this game in 3D", star_h: "Heroes of the tournament", star: { hr: "Most home runs", k: "Most strikeouts by a pitcher" }, u: { hr: "", k: "" }, rank_more: "More rankings (OPS, ERA)",
+    home_h: (c, o, a, b, r) => [`${c} won the title.`, `The final: ${a}-${b} over ${o}.`], home_p: (t, g) => `March 2026, the World Baseball Classic: ${t} teams, ${g} games.`,
+    home_s: (n, i, b, e, k) => `${n}'s ${e} in the ${b ? "bottom" : "top"} of the ${nth(i)} ${{ first: "opened the scoring", ahead: "broke the tie", turn: "turned the game around" }[k]}.`, home_w: (c, o, a, b) => `${c} beat ${o} ${a}-${b}.`, home_go: "Play this hit", hero_go: "Watch the final", wbc: "The WBC is played by national teams: 20 teams, 47 games. Every plate appearance of the tournament can be watched here in 3D.",
+    sc_h: "Great plays in 3D", sc_all: n => `See all ${n} plays`, sc_t: "Choose one and it plays in 3D. Captions tell what happens, even if you do not know baseball.", team_h: "Country by country", team_t: "Open a flag for its games and players.", star_h: "Heroes of the tournament", star: { hr: "Most home runs", k: "Most strikeouts by a pitcher" }, u: { hr: "", k: "" }, rank_h: "More rankings", rank_l: { bat: "All batters", pit: "All pitchers" },
     p_go: "Watch in 3D", gsc: "Scoring plays", gall: "Every plate appearance", g_auto: "Play all scoring plays", g_auto_n: n => `${n} plays`, g_stop: "Stop playing on", g_n: "Choose a play to see it in 3D. Drag the picture to look from another side.", g_more: "The numbers (runs by inning, every player)", g_no: "Nobody scored in this game.", now: "Now playing",
     tg_all: n => `All ${n} games, latest first`, t_star: "Players who stood out", t_all: "Every player's numbers", pl_k: { HR: "Home runs", H: "Hits", PA: "PA", K: "Strikeouts", IP: "Innings", ERA: "ERA", OPS: "OPS", MOPS: "MLB OPS", MERA: "MLB ERA" },
     d3: { bat: "Every ball hit in the tournament, in 3D", pit: "Every pitch in the tournament, in 3D" }, d3_t: { bat: n => `${n} batted ball${n === 1 ? "" : "s"} in play. Yellow is a home run, blue a hit, gray an out or other.`, pit: n => `The paths of all ${n} pitches. Colors are pitch types; press a name to see only that one.` }, d3_k: { h: "Home run", s: "Hit", o: "Out or other" }, d3_all: "All", num: "In detail (numbers and figures)", say_bat: (g, h, hr, rbi) => `${h || "No"} hit${h === 1 ? "" : "s"} in ${g} game${g === 1 ? "" : "s"}${hr ? `, ${hr} of them home runs`.replace("1 of them home runs", "1 of them a home run") : ""}${rbi ? `; drove in ${rbi} run${rbi === 1 ? "" : "s"}` : ""}`, say_pit: (g, ip, k, r) => `${ip} innings in ${g} game${g === 1 ? "" : "s"}, ${k} strikeout${k === 1 ? "" : "s"}, ${r} run${r === 1 ? "" : "s"} allowed`, mph: v => `average ${v} mph`,
@@ -95,8 +99,8 @@ const TXT = {
 
     fin: { win: "Champions", second: "Runners-up", sf: "Lost in the semifinals", qf: "Lost in the quarterfinals", pool: "Out in pool play" },
     round: { pool: "Pool play", qf: "Quarterfinal", sf: "Semifinal", final: "Final" },
-    jp_h: "Japan", jp_t: (w, l, o, a, b) => `Won ${w} and lost ${l} in pool play, then lost to ${o} ${a}-${b} in the quarterfinals.`,
-    find_h: "Find a player", find_t: "Type a name to see matches.", find_ph: "Ohtani, Judge, Skenes…", find_0: "No match. Try another spelling.", br_h: "Knockout round",
+    jp_h: n => `Japan's ${n} games`, jp_t: (w, o, a, b, i) => `${w} straight wins, then a ${a}-${b} lead over ${o} that was lost in the ${nth(i)} inning.`,
+    find_h: "Find a player", find_t: "Type a name to see matches.", find_ph: "Ohtani, Judge, Skenes…", find_0: "No match. Try another spelling.", br_h: "The road to the final",
     pools_h: "Pool play", pool: (p, v) => `Pool ${p} (${v})`, up: "Advanced", wl: (w, l) => `${w}-${l}`, lead_h: "Leaders of the tournament",
     lead: { hr: "Home runs", ops: f => `OPS (${f.pa}+ PA)`, k: "Strikeouts", era: f => `ERA (${f.outs / 3}+ innings)` }, ops_is: "OPS sums up a batter: higher is better (on-base plus slugging; the MLB average is about .72). ERA is the runs a pitcher would give up in nine innings: lower is better.",
     t_h: "Choose a team", t_lead: "Open a team for its games and every player's line.", t_m: n => (n ? `${n} with MLB data` : "No MLB data"),

@@ -73,6 +73,12 @@ const WBC = (() => {
     }));
     return d;
   }
-  return { decided, obp, slg, avg, ops, era, whip, rate, sideOps, won, plays, other, own, games, record, finish, pool, LEADERS, FLOOR, top, SORTS, sorted, has, fold };
+  /* The biggest lead a team had at the end of a half inning, as [own runs, the other's]; null when it never led. */
+  function lead(g, t) {
+    const m = g.home === t ? 1 : 0, r = [0, 0]; let d = null;
+    g.innings.forEach(q => [0, 1].forEach(s => { r[s] += q[s] || 0; if (r[m] > r[1 - m] && (!d || r[m] - r[1 - m] > d[0] - d[1])) d = [r[m], r[1 - m]]; }));
+    return d;
+  }
+  return { decided, lead, obp, slg, avg, ops, era, whip, rate, sideOps, won, plays, other, own, games, record, finish, pool, LEADERS, FLOOR, top, SORTS, sorted, has, fold };
 })();
 if (typeof module !== "undefined") module.exports = WBC;
