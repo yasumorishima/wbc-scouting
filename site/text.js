@@ -82,7 +82,7 @@ const TXT = {
       ["コースの向き", "内角・外角は打者から見た向きです。右打者も左打者も、左の列が内角になるようにそろえています。"],
       ["名前", "日本語の名前は、名簿のデータとMLBの日本語表記を使っています。日本語表記がない選手は英語のままです。"]],
     how_src: "出典", how_src_t: "Baseball Savant（Statcast）、MLB Stats API。データの権利は MLB Advanced Media, L.P. にあります。球場のまわりの地図は © OpenStreetMap contributors（ODbL）。このサイトは個人が作ったもので、MLB・WBCとは関係ありません。", src: "作り方（GitHub）", lib: "3Dの表示には three.js（MIT）、旗の絵には flag-icons（MIT）を使っています。",
-    foot: "データ: Baseball Savant・MLB Stats API（MLB Advanced Media, L.P.）、地図 © OpenStreetMap contributors。非公式のサイトです。", nf: "そのページはありません。", nf_go: "大会の結果へ", err: "データを読み込めませんでした。時間をおいて読み直してください。", load: "読み込み中…", mark: "MLBデータあり",
+    foot: "データ: Baseball Savant・MLB Stats API（MLB Advanced Media, L.P.）、地図 © OpenStreetMap contributors。非公式のサイトです。", nf: "そのページはありません。", nf_go: "大会の結果へ", no3: "3Dの記録を読み込めませんでした。点数と成績は、このまま見られます。", err: "データを読み込めませんでした。時間をおいて読み直してください。", load: "読み込み中…", mark: "MLBデータあり",
   },
   en: {
     title: "WBC 2026 in 3D", desc: "All 47 games of the 2026 World Baseball Classic in 3D, by country and player", nav: { home: "Home", teams: "Teams", players: "Players", how: "New here?" },
@@ -147,7 +147,7 @@ const TXT = {
       ["Inside and outside", "Seen from the batter. The left column is inside for both right- and left-handed batters."],
       ["Names", "Japanese names come from the roster files and MLB's Japanese spelling."]],
     how_src: "Sources", how_src_t: "Baseball Savant (Statcast) and the MLB Stats API; data copyright MLB Advanced Media, L.P. Maps around the ballparks: © OpenStreetMap contributors (ODbL). This is a personal site, not affiliated with MLB or the WBC.", src: "How it is made (GitHub)", lib: "3D by three.js (MIT); flags from flag-icons (MIT).",
-    foot: "Data: Baseball Savant, MLB Stats API (MLB Advanced Media, L.P.), map © OpenStreetMap contributors. Unofficial site.", nf: "That page does not exist.", nf_go: "To the results", err: "The data could not be loaded. Please try again later.", load: "Loading…", mark: "has MLB data",
+    foot: "Data: Baseball Savant, MLB Stats API (MLB Advanced Media, L.P.), map © OpenStreetMap contributors. Unofficial site.", nf: "That page does not exist.", nf_go: "To the results", no3: "The plays could not be loaded. Scores and statistics are still here.", err: "The data could not be loaded. Please try again later.", load: "Loading…", mark: "has MLB data",
   },
 };
 if (typeof module !== "undefined") module.exports = { TXT, PITCHES, EVENTS };
